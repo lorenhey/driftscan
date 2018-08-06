@@ -1,0 +1,77 @@
+/* DriftScan v2.0.0 — Custom Stylesheet */
+:root {
+  --bg-space: #030712;
+  --bg-panel: #0b1120;
+  --bg-card: #0f172a;
+  --border-subtle: #1e293b;
+  --neon-cyan: #06b6d4;
+  --neon-sky: #38bdf8;
+  --neon-emerald: #10b981;
+  --neon-amber: #f59e0b;
+  --neon-rose: #f43f5e;
+}
+
+body {
+  background-color: var(--bg-space);
+  color: #e2e8f0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  min-height: 100vh;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #090d16;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Tabs */
+.active-tab {
+  color: #38bdf8 !important;
+  border-bottom: 2px solid #38bdf8 !important;
+  background-color: rgba(56, 189, 248, 0.08) !important;
+}
+
+.inactive-tab {
+  color: #94a3b8 !important;
+  border-bottom: 2px solid transparent !important;
+}
+.inactive-tab:hover {
+  color: #f1f5f9 !important;
+  border-bottom: 2px solid #334155 !important;
+}
+
+/* SVG Plotter Shadows */
+#transit-svg, #sky-svg {
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.7), 0 0 15px -3px rgba(6, 182, 212, 0.12);
+}
+
+/* Terminal Font */
+.terminal-font {
+  font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+}
+
+/* Print Optimization */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  header, nav, #drift-drop-zone, button, input, select {
+    display: none !important;
+  }
+  #main-plot-wrapper, #sky-svg {
+    border: 1px solid #ccc !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+}
