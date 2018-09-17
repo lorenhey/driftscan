@@ -1,63 +1,79 @@
 /**
- * DriftScan - Astronomical Catalog & Scenarios
- * Radio sources, observatories, and precomputed benchmark observations.
+ * DriftScan — Catálogo de radiofuentes, observatorios y escenarios de referencia.
+ * Coordenadas ecuatoriales en época J2000.0 (ICRS aproximado para planificación rápida en navegador).
  */
 
 const DriftCatalog = (() => {
   const TARGETS = [
     {
       id: 'cyg_a',
-      name: 'Cygnus A (Cyg A)',
-      type: 'Radiogalaxia (Jets Relativistas)',
-      ra: 299.868, // degrees (19h 59m 28.3s)
-      dec: 40.733, // degrees (+40° 44' 02")
-      flux1420: 1600.0, // Jy
-      description: 'Radiogalaxia clásica FR-II con lóbulos gigantescos y emisión de sincrotrón extremadamente potente.'
+      name: 'Cygnus A (3C 405)',
+      shortName: 'Cyg A',
+      type: 'Radiogalaxia FR-II',
+      ra: 299.8681, // 19h 59m 28.35s
+      dec: 40.7339, // +40° 44' 02.1"
+      flux1420: '1600 Jy',
+      notes: 'Radiogalaxia clásica con lóbulos de sincrotrón; calibrador principal del hemisferio norte.'
     },
     {
       id: 'cas_a',
-      name: 'Cassiopeia A (Cas A)',
-      type: 'Remanente de Supernova (SNR)',
-      ra: 350.850, // degrees (23h 23m 24.0s)
-      dec: 58.815, // degrees (+58° 48' 54")
-      flux1420: 2700.0, // Jy
-      description: 'El remanente de supernova más brillante del hemisferio norte, fuente de calibración astrofísica fundamental.'
+      name: 'Cassiopeia A (3C 461)',
+      shortName: 'Cas A',
+      type: 'Remanente de supernova',
+      ra: 350.8500, // 23h 23m 24.0s
+      dec: 58.8150, // +58° 48' 54"
+      flux1420: '~2400 Jy (secular)',
+      notes: 'Remanente de supernova brillante en el norte; su densidad de flujo disminuye lentamente con el tiempo.'
     },
     {
       id: 'tau_a',
-      name: 'Taurus A (Tau A / Nebulosa del Cangrejo)',
-      type: 'Plerión / Nebulosa de Viento de Púlsar',
-      ra: 83.633, // degrees (05h 34m 32.0s)
-      dec: 22.014, // degrees (+22° 00' 52")
-      flux1420: 900.0, // Jy
-      description: 'Nebulosa remanente de la supernova histórica de 1054, alimentada por el púlsar del Cangrejo (PSR B0531+21).'
+      name: 'Taurus A (M1 / 3C 144)',
+      shortName: 'Tau A',
+      type: 'Nebulosa de viento de púlsar',
+      ra: 83.6331, // 05h 34m 31.9s
+      dec: 22.0145, // +22° 00' 52.2"
+      flux1420: '900 Jy',
+      notes: 'Nebulosa del Cangrejo (SN 1054), visible desde ambos hemisferios; calibrador de flujo y polarización.'
     },
     {
       id: 'vir_a',
-      name: 'Virgo A (Vir A / M87)',
-      type: 'Galaxia Elíptica Gigante (Jet AGN)',
-      ra: 187.705, // degrees (12h 30m 49.4s)
-      dec: 12.391, // degrees (+12° 23' 28")
-      flux1420: 210.0, // Jy
-      description: 'Monstruo elíptico en el centro del cúmulo de Virgo, hogar del agujero negro supermasivo fotografiado por el EHT.'
+      name: 'Virgo A (M87 / 3C 274)',
+      shortName: 'Vir A',
+      type: 'Galaxia elíptica / AGN',
+      ra: 187.7059, // 12h 30m 49.4s
+      dec: 12.3911, // +12° 23' 28.0"
+      flux1420: '210 Jy',
+      notes: 'Radiofuente ecuatorial de referencia, útil para ensayos de tránsito desde latitudes medias norte y sur.'
     },
     {
       id: 'sgr_a',
-      name: 'Sagittarius A* (Sgr A*)',
-      type: 'Centro Galáctico / Radiofuente Compacta',
-      ra: 266.417, // degrees (17h 45m 40.0s)
-      dec: -29.008, // degrees (-29° 00' 28")
-      flux1420: 1000.0, // Jy (emisión compleja integrada)
-      description: 'El corazón de la Vía Láctea, cruzando alto en los cielos del hemisferio sur.'
+      name: 'Sagittarius A* (región central)',
+      shortName: 'Sgr A*',
+      type: 'Centro galáctico',
+      ra: 266.4168, // 17h 45m 40.0s
+      dec: -29.0078, // -29° 00' 28.1"
+      flux1420: '~1000 Jy (integrada)',
+      notes: 'Complejo del centro galáctico; culmina cerca del cenit en latitudes australes medias.'
+    },
+    {
+      id: 'cen_a',
+      name: 'Centaurus A (NGC 5128)',
+      shortName: 'Cen A',
+      type: 'Radiogalaxia activa',
+      ra: 201.3651, // 13h 25m 27.6s
+      dec: -43.0191, // -43° 01' 08.8"
+      flux1420: '~1330 Jy (integrada)',
+      notes: 'Radiofuente austral extensa de alta declinación sur; culminación favorable en Argentina y Australia.'
     },
     {
       id: 'sun_radio',
-      name: 'Sol Radioeléctrico (Quiet Sun)',
-      type: 'Estrella / Plasma Solar Térmico',
-      ra: 180.0, // Referencia equinoccial representativa
+      name: 'Sol en calma (ref. equinoccial)',
+      shortName: 'Sol (ref.)',
+      type: 'Emisión solar térmica',
+      ra: 180.0,
       dec: 0.0,
-      flux1420: 100000.0, // ~100 sfu
-      description: 'Emisión radioeléctrica de la cromosfera y corona solar en ondas centimétricas (1.4 GHz).'
+      flux1420: '~10⁵ Jy (variable)',
+      notes: 'Posición equinoccial de referencia (α = 12h, δ = 0°); para fechas reales usar efemérides solares en Python/Astropy.'
     }
   ];
 
@@ -65,17 +81,19 @@ const DriftCatalog = (() => {
     {
       id: 'iar',
       name: 'Instituto Argentino de Radioastronomía (IAR)',
+      shortName: 'IAR (30 m)',
       locationStr: 'Berazategui, Buenos Aires, Argentina',
       lat: -34.865,
       lon: -58.140,
       elevationM: 20,
       dishDiameterM: 30.0,
-      typicalFwhmDeg: 2.5
+      typicalFwhmDeg: 0.5
     },
     {
       id: 'vla',
       name: 'Very Large Array (VLA)',
-      locationStr: 'Plains of San Agustin, New Mexico, USA',
+      shortName: 'VLA (25 m)',
+      locationStr: 'Socorro, Nuevo México, EE. UU.',
       lat: 34.078,
       lon: -107.618,
       elevationM: 2124,
@@ -84,18 +102,20 @@ const DriftCatalog = (() => {
     },
     {
       id: 'parkes',
-      name: 'Parkes Radio Observatory ("The Dish")',
-      locationStr: 'New South Wales, Australia',
+      name: 'Observatorio de Parkes (Murriyang)',
+      shortName: 'Parkes (64 m)',
+      locationStr: 'Nueva Gales del Sur, Australia',
       lat: -32.998,
       lon: 148.263,
       elevationM: 392,
       dishDiameterM: 64.0,
-      typicalFwhmDeg: 0.25
+      typicalFwhmDeg: 0.24
     },
     {
       id: 'green_bank',
-      name: 'Green Bank Observatory (GBO)',
-      locationStr: 'West Virginia, USA',
+      name: 'Green Bank Observatory (GBT)',
+      shortName: 'GBT (100 m)',
+      locationStr: 'Virginia Occidental, EE. UU.',
       lat: 38.433,
       lon: -79.840,
       elevationM: 824,
@@ -104,7 +124,8 @@ const DriftCatalog = (() => {
     },
     {
       id: 'effelsberg',
-      name: 'Effelsberg 100m Radio Telescope',
+      name: 'Radiotelescopio de Effelsberg',
+      shortName: 'Effelsberg (100 m)',
       locationStr: 'Bad Münstereifel, Alemania',
       lat: 50.525,
       lon: 6.883,
@@ -117,74 +138,123 @@ const DriftCatalog = (() => {
   const BENCHMARKS = [
     {
       id: 'bench_cyg_iar',
-      name: 'Tránsito de Cygnus A — IAR Antena 1 (30 m)',
+      name: 'Cygnus A en meridiano norte — IAR (haz 2.4°)',
       siteId: 'iar',
       targetId: 'cyg_a',
       fwhmDeg: 2.4,
+      elevOffsetDeg: 0.0,
       model: 'gaussian',
       tSysK: 48.0,
       tSrcK: 24.5,
       noiseRmsK: 0.4,
       durationMin: 45.0,
-      description: 'Observación de meridiano de Cygnus A culminando a baja elevación norte (Alt 14.3° N) con antena parabólica de 30 metros.'
+      description: 'Cruce por el meridiano norte a baja elevación (Alt 14.4°) desde Berazategui.'
+    },
+    {
+      id: 'bench_sgr_iar',
+      name: 'Sagittarius A* cerca del cenit — IAR (haz 2.4°)',
+      siteId: 'iar',
+      targetId: 'sgr_a',
+      fwhmDeg: 2.4,
+      elevOffsetDeg: 0.0,
+      model: 'gaussian',
+      tSysK: 52.0,
+      tSrcK: 31.0,
+      noiseRmsK: 0.35,
+      durationMin: 45.0,
+      description: 'Tránsito alto sobre el meridiano norte en latitudes medias australes (Alt 84.1°).'
     },
     {
       id: 'bench_cas_vla',
-      name: 'Tránsito de Cas A — VLA 25m',
+      name: 'Cassiopeia A en meridiano norte — VLA (haz 1.8°)',
       siteId: 'vla',
       targetId: 'cas_a',
       fwhmDeg: 1.8,
+      elevOffsetDeg: 0.0,
       model: 'gaussian',
       tSysK: 35.0,
       tSrcK: 38.0,
       noiseRmsK: 0.3,
       durationMin: 60.0,
-      description: 'Cruce cenital de alta elevación de Cassiopeia A en Nuevo México, óptimo para calibración de ganancia y apuntamiento.'
+      description: 'Declinación alta (+58.8°): la velocidad de barrido en cielo se reduce por el factor cos(δ).'
     },
     {
       id: 'bench_tau_airy',
-      name: 'Tránsito de Tau A — Patrón Difractivo de Airy',
+      name: 'Taurus A con patrón difractivo de Airy — IAR',
       siteId: 'iar',
       targetId: 'tau_a',
       fwhmDeg: 2.0,
+      elevOffsetDeg: 0.0,
       model: 'airy',
       tSysK: 42.0,
       tSrcK: 18.0,
       noiseRmsK: 0.25,
       durationMin: 50.0,
-      description: 'Tránsito con apertura circular nítida que exhibe el lóbulo principal y los primeros lóbulos secundarios de difracción de Airy.'
+      description: 'Modelo [2 J1(u)/u]² de apertura circular uniforme con lóbulos secundarios visibles.'
     },
     {
       id: 'bench_grazing',
-      name: 'Tránsito Rasante (Grazing Beam Crossing)',
+      name: 'Tránsito rasante de Virgo A (ΔAlt = +1.2°) — IAR',
       siteId: 'iar',
       targetId: 'vir_a',
       fwhmDeg: 2.5,
+      elevOffsetDeg: 1.2,
       model: 'gaussian',
       tSysK: 45.0,
-      tSrcK: 8.5,
-      noiseRmsK: 0.35,
+      tSrcK: 18.0,
+      noiseRmsK: 0.3,
       durationMin: 40.0,
-      description: 'La fuente cruza por el flanco del haz a 1.2° de distancia del eje óptico, ilustrando atenuación fuera de eje y ensanchamiento aparente.'
+      description: 'La antena apunta 1.2° desplazada en elevación respecto a la culminación: cae la amplitud medida.'
     },
     {
       id: 'bench_sun',
-      name: 'Tránsito Solar de Alta Amplitud',
+      name: 'Tránsito solar de alta amplitud — IAR',
       siteId: 'iar',
       targetId: 'sun_radio',
       fwhmDeg: 2.5,
+      elevOffsetDeg: 0.0,
       model: 'gaussian',
       tSysK: 60.0,
       tSrcK: 120.0,
       noiseRmsK: 0.8,
       durationMin: 50.0,
-      description: 'Cruce del disco solar a 1.4 GHz con fuerte aumento de temperatura de antena y deriva térmica simulada del receptor.'
+      description: 'Cruce ecuatorial con señal intensa sobre deriva térmica lineal del receptor.'
     }
   ];
+
+  function formatRA(raDeg) {
+    const totalSec = (((raDeg % 360) + 360) % 360) * 240.0;
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${s.toFixed(1).padStart(4, '0')}s`;
+  }
+
+  function formatDec(decDeg) {
+    const sign = decDeg >= 0 ? '+' : '−';
+    const abs = Math.abs(decDeg);
+    const d = Math.floor(abs);
+    const mFloat = (abs - d) * 60;
+    const m = Math.floor(mFloat);
+    const s = (mFloat - m) * 60;
+    return `${sign}${String(d).padStart(2, '0')}° ${String(m).padStart(2, '0')}′ ${s.toFixed(0).padStart(2, '0')}″`;
+  }
+
+  function formatHoursHMS(hours) {
+    const wrapped = ((hours % 24) + 24) % 24;
+    const totalSec = wrapped * 3600.0;
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${s.toFixed(1).padStart(4, '0')}s`;
+  }
 
   return {
     TARGETS,
     OBSERVATORIES,
-    BENCHMARKS
+    BENCHMARKS,
+    formatRA,
+    formatDec,
+    formatHoursHMS
   };
 })();
