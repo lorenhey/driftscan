@@ -1,9 +1,18 @@
 [project]
 name = "driftscan"
 version = "2.0.0"
-description = "A scientific radio astronomy workbench and interactive transit simulator for drift-scan observations, beam crossing analysis, and sidereal coordinate transformations."
+description = "A scientific radio astronomy workbench for planning and analyzing drift-scan observations, sidereal coordinate transformations, and beam-crossing profiles."
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
+classifiers = [
+    "License :: CC0 1.0 Universal (CC0 1.0) Public Domain Dedication",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Astronomy",
+]
 dependencies = [
     "astropy>=6.0.0",
     "numpy>=1.24.0",
