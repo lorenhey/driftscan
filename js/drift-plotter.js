@@ -1,6 +1,6 @@
 /**
  * DriftScan — Visualizador SVG de doble vista (curva de tránsito + corte del haz en cielo).
- * Estética de registrador científico sobre papel claro técnico, sin efectos neón.
+ * Se adapta dinámicamente a blanco clásico (claro) y negro clásico (oscuro).
  */
 
 const DriftPlotter = (() => {
@@ -19,28 +19,106 @@ const DriftPlotter = (() => {
 
   const PLOT = { left: 68, right: 856, top: 20, bottom: 332, width: 880, height: 382 };
 
-  const PALETTE = {
-    bg: '#ffffff',
-    grid: '#dde3ea',
-    frame: '#7d8a97',
-    tick: '#4a5662',
-    axisLabel: '#1f2933',
-    signal: '#1c4e7a',
-    baseline: '#64707d',
-    fit: '#a83224',
-    roiFill: 'rgba(28, 78, 122, 0.11)',
-    roiStroke: '#1c4e7a',
-    crosshair: '#3a4a58',
-    tooltipBg: '#fcfdfe',
-    skyBg: '#fbfcfd',
-    skyGrid: '#d7dfe7',
-    beamMain: '#1c4e7a',
-    beamOuter: '#8d9cab',
-    track: '#a83224'
+  const PALETTES = {
+    light: {
+      bg: '#ffffff',
+      grid: '#e2e2e2',
+      frame: '#666666',
+      tick: '#444444',
+      axisLabel: '#111111',
+      meridian: '#888888',
+      meridianLabel: '#555555',
+      signal: '#004499',
+      baseline: '#666666',
+      fit: '#b81d1d',
+      roiFill: 'rgba(0, 68, 153, 0.10)',
+      roiStroke: '#004499',
+      crosshair: '#444444',
+      pointStroke: '#ffffff',
+      tooltipBg: '#ffffff',
+      tooltipStroke: '#111111',
+      skyBg: '#ffffff',
+      skyGrid: '#d8d8d8',
+      skyRingLabel: '#666666',
+      beamFill: 'rgba(0, 68, 153, 0.06)',
+      beamMain: '#004499',
+      beamOuter: '#888888',
+      track: '#b81d1d'
+    },
+    dark: {
+      bg: '#000000',
+      grid: '#242424',
+      frame: '#777777',
+      tick: '#b5b5b5',
+      axisLabel: '#f0f0f0',
+      meridian: '#666666',
+      meridianLabel: '#a8a8a8',
+      signal: '#7db4ff',
+      baseline: '#9a9a9a',
+      fit: '#ff6b6b',
+      roiFill: 'rgba(125, 180, 255, 0.16)',
+      roiStroke: '#7db4ff',
+      crosshair: '#b0b0b0',
+      pointStroke: '#000000',
+      tooltipBg: '#111111',
+      tooltipStroke: '#cccccc',
+      skyBg: '#000000',
+      skyGrid: '#2a2a2a',
+      skyRingLabel: '#999999',
+      beamFill: 'rgba(125, 180, 255, 0.09)',
+      beamMain: '#7db4ff',
+      beamOuter: '#6e6e6e',
+      track: '#ff6b6b'
+    }
   };
+
+  function getPalette() {
+    const theme = document.documentElement.dataset.theme;
+    if (theme === 'dark') return PALETTES.dark;
+    if (theme === 'light') return PALETTES.light;
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return PALETTES.dark;
+    }
+    return PALETTES.light;
+  }
+
+  function applyStaticThemeColors() {
+    const p = getPalette();
+    const bgMain = document.getElementById('transit-bg');
+    if (bgMain) bgMain.setAttribute('fill', p.bg);
+
+    const bgSky = document.getElementById('sky-bg');
+    if (bgSky) bgSky.setAttribute('fill', p.skyBg);
+
+    const arrowPath = document.getElementById('track-arrow-path');
+    if (arrowPath) arrowPath.setAttribute('fill', p.track);
+
+    const chV = document.getElementById('ch-v');
+    const chH = document.getElementById('ch-h');
+    const chPt = document.getElementById('ch-pt');
+    const chBox = document.getElementById('ch-box');
+    const chTxt1 = document.getElementById('ch-txt-1');
+    const chTxt2 = document.getElementById('ch-txt-2');
+    const chTxt3 = document.getElementById('ch-txt-3');
+
+    if (chV) chV.setAttribute('stroke', p.crosshair);
+    if (chH) chH.setAttribute('stroke', p.crosshair);
+    if (chPt) {
+      chPt.setAttribute('fill', p.signal);
+      chPt.setAttribute('stroke', p.pointStroke);
+    }
+    if (chBox) {
+      chBox.setAttribute('fill', p.tooltipBg);
+      chBox.setAttribute('stroke', p.tooltipStroke);
+    }
+    if (chTxt1) chTxt1.setAttribute('fill', p.axisLabel);
+    if (chTxt2) chTxt2.setAttribute('fill', p.signal);
+    if (chTxt3) chTxt3.setAttribute('fill', p.tick);
+  }
 
   function init(mainContainer, skyContainer, onRoiSelected) {
     onRoiSelectedCallback = onRoiSelected;
+    const p = getPalette();
 
     mainContainer.innerHTML = `
       <div class="plot-wrapper" id="main-plot-wrapper">
@@ -51,7 +129,7 @@ const DriftPlotter = (() => {
             </clipPath>
           </defs>
 
-          <rect x="0" y="0" width="${PLOT.width}" height="${PLOT.height}" fill="${PALETTE.bg}" />
+          <rect id="transit-bg" x="0" y="0" width="${PLOT.width}" height="${PLOT.height}" fill="${p.bg}" />
           <g id="grid-group"></g>
 
           <g clip-path="url(#transit-clip)">
@@ -65,13 +143,13 @@ const DriftPlotter = (() => {
           <g id="axes-group"></g>
 
           <g id="crosshair-group" style="display: none;">
-            <line id="ch-v" x1="0" y1="${PLOT.top}" x2="0" y2="${PLOT.bottom}" stroke="${PALETTE.crosshair}" stroke-dasharray="3 3" stroke-width="1"/>
-            <line id="ch-h" x1="${PLOT.left}" y1="0" x2="${PLOT.right}" y2="0" stroke="${PALETTE.crosshair}" stroke-dasharray="3 3" stroke-width="1"/>
-            <circle id="ch-pt" cx="0" cy="0" r="3.5" fill="${PALETTE.signal}" stroke="#ffffff" stroke-width="1.5"/>
-            <rect id="ch-box" x="0" y="0" width="212" height="54" fill="${PALETTE.tooltipBg}" stroke="${PALETTE.signal}" stroke-width="1"/>
-            <text id="ch-txt-1" x="0" y="0" fill="${PALETTE.axisLabel}" font-size="10.5" font-family="'Liberation Mono', 'DejaVu Sans Mono', Consolas, monospace"></text>
-            <text id="ch-txt-2" x="0" y="0" fill="${PALETTE.signal}" font-size="10.5" font-weight="bold" font-family="'Liberation Mono', 'DejaVu Sans Mono', Consolas, monospace"></text>
-            <text id="ch-txt-3" x="0" y="0" fill="${PALETTE.tick}" font-size="9.5" font-family="'Liberation Mono', 'DejaVu Sans Mono', Consolas, monospace"></text>
+            <line id="ch-v" x1="0" y1="${PLOT.top}" x2="0" y2="${PLOT.bottom}" stroke="${p.crosshair}" stroke-dasharray="3 3" stroke-width="1"/>
+            <line id="ch-h" x1="${PLOT.left}" y1="0" x2="${PLOT.right}" y2="0" stroke="${p.crosshair}" stroke-dasharray="3 3" stroke-width="1"/>
+            <circle id="ch-pt" cx="0" cy="0" r="3.5" fill="${p.signal}" stroke="${p.pointStroke}" stroke-width="1.5"/>
+            <rect id="ch-box" x="0" y="0" width="212" height="54" fill="${p.tooltipBg}" stroke="${p.tooltipStroke}" stroke-width="1"/>
+            <text id="ch-txt-1" x="0" y="0" fill="${p.axisLabel}" font-size="10.5" font-family="'Liberation Mono', 'DejaVu Sans Mono', Consolas, monospace"></text>
+            <text id="ch-txt-2" x="0" y="0" fill="${p.signal}" font-size="10.5" font-weight="bold" font-family="'Liberation Mono', 'DejaVu Sans Mono', Consolas, monospace"></text>
+            <text id="ch-txt-3" x="0" y="0" fill="${p.tick}" font-size="9.5" font-family="'Liberation Mono', 'DejaVu Sans Mono', Consolas, monospace"></text>
           </g>
         </svg>
         <div id="roi-drag-overlay" class="roi-drag-overlay" style="display: none;"></div>
@@ -83,10 +161,10 @@ const DriftPlotter = (() => {
         <svg id="sky-svg" viewBox="0 0 300 300" class="sky-svg" role="img" aria-label="Proyección bidimensional del cruce sobre el haz de la antena">
           <defs>
             <marker id="track-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="${PALETTE.track}" />
+              <path id="track-arrow-path" d="M 0 1 L 10 5 L 0 9 z" fill="${p.track}" />
             </marker>
           </defs>
-          <rect x="0" y="0" width="300" height="300" fill="${PALETTE.skyBg}" />
+          <rect id="sky-bg" x="0" y="0" width="300" height="300" fill="${p.skyBg}" />
           <g id="sky-grid-group"></g>
           <g id="sky-beam-group"></g>
           <g id="sky-track-group"></g>
@@ -101,6 +179,14 @@ const DriftPlotter = (() => {
     setupEventListeners();
   }
 
+  function refreshTheme() {
+    applyStaticThemeColors();
+    if (obsData) {
+      renderMainPlot();
+      renderSkyPlot();
+    }
+  }
+
   function setData(observation, axis = 'elapsed') {
     obsData = observation;
     currentAxis = axis;
@@ -108,6 +194,7 @@ const DriftPlotter = (() => {
     baselineData = null;
     currentROI = null;
     computeBounds();
+    applyStaticThemeColors();
     renderMainPlot();
     renderSkyPlot();
   }
@@ -239,6 +326,7 @@ const DriftPlotter = (() => {
 
   function renderMainPlot() {
     if (!mainSvg || !obsData) return;
+    const p = getPalette();
 
     const gridGroup = document.getElementById('grid-group');
     const axesGroup = document.getElementById('axes-group');
@@ -256,7 +344,6 @@ const DriftPlotter = (() => {
     markersGroup.innerHTML = '';
     roiGroup.innerHTML = '';
 
-    // 1. Grilla y ticks
     const numXTicks = 8;
     let gridHtml = '';
     let axesHtml = '';
@@ -266,10 +353,10 @@ const DriftPlotter = (() => {
       const xVal = viewBounds.xMin + frac * (viewBounds.xMax - viewBounds.xMin);
       const px = PLOT.left + frac * (PLOT.right - PLOT.left);
 
-      gridHtml += `<line x1="${px.toFixed(1)}" y1="${PLOT.top}" x2="${px.toFixed(1)}" y2="${PLOT.bottom}" stroke="${PALETTE.grid}" stroke-width="1"/>`;
+      gridHtml += `<line x1="${px.toFixed(1)}" y1="${PLOT.top}" x2="${px.toFixed(1)}" y2="${PLOT.bottom}" stroke="${p.grid}" stroke-width="1"/>`;
       axesHtml += `
-        <line x1="${px.toFixed(1)}" y1="${PLOT.bottom}" x2="${px.toFixed(1)}" y2="${PLOT.bottom + 5}" stroke="${PALETTE.frame}" stroke-width="1"/>
-        <text x="${px.toFixed(1)}" y="${PLOT.bottom + 19}" fill="${PALETTE.tick}" font-size="11.5" font-family="'Liberation Mono', 'DejaVu Sans Mono', Consolas, monospace" text-anchor="middle">${formatTickX(xVal)}</text>
+        <line x1="${px.toFixed(1)}" y1="${PLOT.bottom}" x2="${px.toFixed(1)}" y2="${PLOT.bottom + 5}" stroke="${p.frame}" stroke-width="1"/>
+        <text x="${px.toFixed(1)}" y="${PLOT.bottom + 19}" fill="${p.tick}" font-size="11.5" font-family="'Liberation Mono', 'DejaVu Sans Mono', Consolas, monospace" text-anchor="middle">${formatTickX(xVal)}</text>
       `;
     }
 
@@ -279,52 +366,48 @@ const DriftPlotter = (() => {
       const yVal = viewBounds.yMin + frac * (viewBounds.yMax - viewBounds.yMin);
       const py = PLOT.bottom - frac * (PLOT.bottom - PLOT.top);
 
-      gridHtml += `<line x1="${PLOT.left}" y1="${py.toFixed(1)}" x2="${PLOT.right}" y2="${py.toFixed(1)}" stroke="${PALETTE.grid}" stroke-width="1"/>`;
+      gridHtml += `<line x1="${PLOT.left}" y1="${py.toFixed(1)}" x2="${PLOT.right}" y2="${py.toFixed(1)}" stroke="${p.grid}" stroke-width="1"/>`;
       axesHtml += `
-        <line x1="${PLOT.left - 5}" y1="${py.toFixed(1)}" x2="${PLOT.left}" y2="${py.toFixed(1)}" stroke="${PALETTE.frame}" stroke-width="1"/>
-        <text x="${PLOT.left - 9}" y="${(py + 4).toFixed(1)}" fill="${PALETTE.tick}" font-size="11.5" font-family="'Liberation Mono', 'DejaVu Sans Mono', Consolas, monospace" text-anchor="end">${yVal.toFixed(1)}</text>
+        <line x1="${PLOT.left - 5}" y1="${py.toFixed(1)}" x2="${PLOT.left}" y2="${py.toFixed(1)}" stroke="${p.frame}" stroke-width="1"/>
+        <text x="${PLOT.left - 9}" y="${(py + 4).toFixed(1)}" fill="${p.tick}" font-size="11.5" font-family="'Liberation Mono', 'DejaVu Sans Mono', Consolas, monospace" text-anchor="end">${yVal.toFixed(1)}</text>
       `;
     }
 
     axesHtml += `
-      <rect x="${PLOT.left}" y="${PLOT.top}" width="${PLOT.right - PLOT.left}" height="${PLOT.bottom - PLOT.top}" fill="none" stroke="${PALETTE.frame}" stroke-width="1.2"/>
-      <text x="${(PLOT.left + PLOT.right) / 2}" y="${PLOT.bottom + 40}" fill="${PALETTE.axisLabel}" font-size="12.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle">${getAxisUnitLabel()}</text>
-      <text x="17" y="${(PLOT.top + PLOT.bottom) / 2}" fill="${PALETTE.axisLabel}" font-size="12.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle" transform="rotate(-90 17 ${(PLOT.top + PLOT.bottom) / 2})">${obsData.hasCelestialGeometry ? 'Temperatura de antena TA (K)' : 'Señal registrada (columna 2)'}</text>
+      <rect x="${PLOT.left}" y="${PLOT.top}" width="${PLOT.right - PLOT.left}" height="${PLOT.bottom - PLOT.top}" fill="none" stroke="${p.frame}" stroke-width="1.2"/>
+      <text x="${(PLOT.left + PLOT.right) / 2}" y="${PLOT.bottom + 40}" fill="${p.axisLabel}" font-size="12.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle">${getAxisUnitLabel()}</text>
+      <text x="17" y="${(PLOT.top + PLOT.bottom) / 2}" fill="${p.axisLabel}" font-size="12.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle" transform="rotate(-90 17 ${(PLOT.top + PLOT.bottom) / 2})">${obsData.hasCelestialGeometry ? 'Temperatura de antena TA (K)' : 'Señal registrada (columna 2)'}</text>
     `;
 
     gridGroup.innerHTML = gridHtml;
     axesGroup.innerHTML = axesHtml;
 
-    // 2. Marca teórica de meridiano (HA = 0) en ejes donde aplica
     if (obsData.hasCelestialGeometry && currentAxis !== 'sep') {
       let xMeridian = null;
       if (currentAxis === 'elapsed') xMeridian = obsData.transitElapsedSec;
       else if (currentAxis === 'ha' || currentAxis === 'offset') xMeridian = 0.0;
       else if (currentAxis === 'lst') {
         const raH = obsData.target.ra / 15.0;
-        // Ajustar por posible unwrap de 24h
         if (raH >= viewBounds.xMin && raH <= viewBounds.xMax) xMeridian = raH;
         else if (raH + 24 >= viewBounds.xMin && raH + 24 <= viewBounds.xMax) xMeridian = raH + 24;
       }
       if (xMeridian !== null && xMeridian >= viewBounds.xMin && xMeridian <= viewBounds.xMax) {
         const mp = mapCoords(xMeridian, viewBounds.yMin);
         markersGroup.innerHTML += `
-          <line x1="${mp.px.toFixed(1)}" y1="${PLOT.top}" x2="${mp.px.toFixed(1)}" y2="${PLOT.bottom}" stroke="#9aa6b2" stroke-width="1" stroke-dasharray="4 4"/>
-          <text x="${(mp.px + 4).toFixed(1)}" y="${PLOT.top + 13}" fill="#596673" font-size="9.5" font-family="'Liberation Mono', Consolas, monospace">HA = 0</text>
+          <line x1="${mp.px.toFixed(1)}" y1="${PLOT.top}" x2="${mp.px.toFixed(1)}" y2="${PLOT.bottom}" stroke="${p.meridian}" stroke-width="1" stroke-dasharray="4 4"/>
+          <text x="${(mp.px + 4).toFixed(1)}" y="${PLOT.top + 13}" fill="${p.meridianLabel}" font-size="9.5" font-family="'Liberation Mono', Consolas, monospace">HA = 0</text>
         `;
       }
     }
 
-    // 3. ROI activa
     if (currentROI) {
       const p1 = mapCoords(currentROI[0], viewBounds.yMin);
       const p2 = mapCoords(currentROI[1], viewBounds.yMin);
       const rLeft = Math.min(p1.px, p2.px);
       const rWidth = Math.abs(p2.px - p1.px);
-      roiGroup.innerHTML = `<rect x="${rLeft.toFixed(1)}" y="${PLOT.top}" width="${rWidth.toFixed(1)}" height="${PLOT.bottom - PLOT.top}" fill="${PALETTE.roiFill}" stroke="${PALETTE.roiStroke}" stroke-width="1" stroke-dasharray="3 2"/>`;
+      roiGroup.innerHTML = `<rect x="${rLeft.toFixed(1)}" y="${PLOT.top}" width="${rWidth.toFixed(1)}" height="${PLOT.bottom - PLOT.top}" fill="${p.roiFill}" stroke="${p.roiStroke}" stroke-width="1" stroke-dasharray="3 2"/>`;
     }
 
-    // 4. Serie observada
     const xArr = getXArray();
     const yArr = obsData.antennaTempK;
     const pts = [];
@@ -332,37 +415,36 @@ const DriftPlotter = (() => {
       const pt = mapCoords(xArr[i], yArr[i]);
       pts.push(`${i === 0 ? 'M' : 'L'}${pt.px.toFixed(2)} ${pt.py.toFixed(2)}`);
     }
-    curveGroup.innerHTML = `<path d="${pts.join(' ')}" fill="none" stroke="${PALETTE.signal}" stroke-width="1.45" stroke-linejoin="round"/>`;
+    curveGroup.innerHTML = `<path d="${pts.join(' ')}" fill="none" stroke="${p.signal}" stroke-width="1.45" stroke-linejoin="round"/>`;
 
-    // 5. Línea base
     if (baselineData && baselineData.length === xArr.length) {
       const bPts = [];
       for (let i = 0; i < xArr.length; i++) {
         const pt = mapCoords(xArr[i], baselineData[i]);
         bPts.push(`${i === 0 ? 'M' : 'L'}${pt.px.toFixed(2)} ${pt.py.toFixed(2)}`);
       }
-      baselineGroup.innerHTML = `<path d="${bPts.join(' ')}" fill="none" stroke="${PALETTE.baseline}" stroke-width="1.5" stroke-dasharray="6 3"/>`;
+      baselineGroup.innerHTML = `<path d="${bPts.join(' ')}" fill="none" stroke="${p.baseline}" stroke-width="1.5" stroke-dasharray="6 3"/>`;
     }
 
-    // 6. Ajuste gaussiano
     if (fitData && fitData.fitCurveX && fitData.fitCurveX.length > 1) {
       const fPts = [];
       for (let i = 0; i < fitData.fitCurveX.length; i++) {
         const pt = mapCoords(fitData.fitCurveX[i], fitData.fitCurveY[i]);
         fPts.push(`${i === 0 ? 'M' : 'L'}${pt.px.toFixed(2)} ${pt.py.toFixed(2)}`);
       }
-      fitGroup.innerHTML = `<path d="${fPts.join(' ')}" fill="none" stroke="${PALETTE.fit}" stroke-width="2.0" stroke-linecap="round"/>`;
+      fitGroup.innerHTML = `<path d="${fPts.join(' ')}" fill="none" stroke="${p.fit}" stroke-width="2.0" stroke-linecap="round"/>`;
 
       const peakPt = mapCoords(fitData.center, fitData.peakTotal);
       markersGroup.innerHTML += `
-        <line x1="${peakPt.px.toFixed(1)}" y1="${PLOT.top}" x2="${peakPt.px.toFixed(1)}" y2="${PLOT.bottom}" stroke="${PALETTE.fit}" stroke-width="1" stroke-dasharray="2 3"/>
-        <circle cx="${peakPt.px.toFixed(1)}" cy="${peakPt.py.toFixed(1)}" r="4" fill="${PALETTE.fit}" stroke="#ffffff" stroke-width="1.2"/>
+        <line x1="${peakPt.px.toFixed(1)}" y1="${PLOT.top}" x2="${peakPt.px.toFixed(1)}" y2="${PLOT.bottom}" stroke="${p.fit}" stroke-width="1" stroke-dasharray="2 3"/>
+        <circle cx="${peakPt.px.toFixed(1)}" cy="${peakPt.py.toFixed(1)}" r="4" fill="${p.fit}" stroke="${p.pointStroke}" stroke-width="1.2"/>
       `;
     }
   }
 
   function renderSkyPlot() {
     if (!skySvg || !obsData) return;
+    const p = getPalette();
 
     const skyGrid = document.getElementById('sky-grid-group');
     const skyBeam = document.getElementById('sky-beam-group');
@@ -380,9 +462,9 @@ const DriftPlotter = (() => {
 
     if (!obsData.hasCelestialGeometry) {
       skyLabels.innerHTML = `
-        <rect x="18" y="18" width="264" height="264" fill="none" stroke="${PALETTE.skyGrid}" stroke-dasharray="3 3"/>
-        <text x="${cx}" y="${cy - 8}" fill="${PALETTE.tick}" font-size="11.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle">Geometría celeste no disponible</text>
-        <text x="${cx}" y="${cy + 12}" fill="#6e7a86" font-size="10.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle">El CSV cargado no declara sitio ni época.</text>
+        <rect x="18" y="18" width="264" height="264" fill="none" stroke="${p.skyGrid}" stroke-dasharray="3 3"/>
+        <text x="${cx}" y="${cy - 8}" fill="${p.tick}" font-size="11.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle">Geometría celeste no disponible</text>
+        <text x="${cx}" y="${cy + 12}" fill="${p.skyRingLabel}" font-size="10.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle">El CSV cargado no declara sitio ni época.</text>
       `;
       if (skyStats) skyStats.innerHTML = '<span>FWHM: DESCONOCIDO</span><span>sep. mín.: N/D</span>';
       return;
@@ -396,31 +478,28 @@ const DriftPlotter = (() => {
     const radiusPx = 112;
     const pxPerDeg = radiusPx / maxExtent;
 
-    // Elegir paso angular limpio (0.5°, 1° o 2°)
     const stepDeg = maxExtent <= 2.5 ? 0.5 : (maxExtent <= 5.5 ? 1.0 : 2.0);
     let gridHtml = `
-      <line x1="${cx - radiusPx}" y1="${cy}" x2="${cx + radiusPx}" y2="${cy}" stroke="${PALETTE.skyGrid}" stroke-width="1"/>
-      <line x1="${cx}" y1="${cy - radiusPx}" x2="${cx}" y2="${cy + radiusPx}" stroke="${PALETTE.skyGrid}" stroke-width="1"/>
+      <line x1="${cx - radiusPx}" y1="${cy}" x2="${cx + radiusPx}" y2="${cy}" stroke="${p.skyGrid}" stroke-width="1"/>
+      <line x1="${cx}" y1="${cy - radiusPx}" x2="${cx}" y2="${cy + radiusPx}" stroke="${p.skyGrid}" stroke-width="1"/>
     `;
     for (let rDeg = stepDeg; rDeg <= maxExtent + 1e-6; rDeg += stepDeg) {
       const rPx = rDeg * pxPerDeg;
       if (rPx > radiusPx + 1) break;
-      gridHtml += `<circle cx="${cx}" cy="${cy}" r="${rPx.toFixed(1)}" fill="none" stroke="${PALETTE.skyGrid}" stroke-dasharray="2 3"/>`;
-      gridHtml += `<text x="${(cx + 3).toFixed(1)}" y="${(cy - rPx - 2).toFixed(1)}" fill="#7b8794" font-size="9" font-family="'Liberation Mono', Consolas, monospace">${rDeg.toFixed(stepDeg < 1 ? 1 : 0)}°</text>`;
+      gridHtml += `<circle cx="${cx}" cy="${cy}" r="${rPx.toFixed(1)}" fill="none" stroke="${p.skyGrid}" stroke-dasharray="2 3"/>`;
+      gridHtml += `<text x="${(cx + 3).toFixed(1)}" y="${(cy - rPx - 2).toFixed(1)}" fill="${p.skyRingLabel}" font-size="9" font-family="'Liberation Mono', Consolas, monospace">${rDeg.toFixed(stepDeg < 1 ? 1 : 0)}°</text>`;
     }
     skyGrid.innerHTML = gridHtml;
 
-    // Contornos del haz (-3 dB FWHM y -10 dB ~ 1.82 * FWHM/2)
     const fwhmR = (obsData.beamFwhmDeg / 2.0) * pxPerDeg;
     const db10R = Math.min(radiusPx, fwhmR * 1.822);
     skyBeam.innerHTML = `
-      <circle cx="${cx}" cy="${cy}" r="${db10R.toFixed(1)}" fill="none" stroke="${PALETTE.beamOuter}" stroke-width="1" stroke-dasharray="2 3"/>
-      <circle cx="${cx}" cy="${cy}" r="${fwhmR.toFixed(1)}" fill="rgba(28, 78, 122, 0.06)" stroke="${PALETTE.beamMain}" stroke-width="1.5" stroke-dasharray="5 3"/>
-      <line x1="${cx - 5}" y1="${cy}" x2="${cx + 5}" y2="${cy}" stroke="${PALETTE.beamMain}" stroke-width="1.2"/>
-      <line x1="${cx}" y1="${cy - 5}" x2="${cx}" y2="${cy + 5}" stroke="${PALETTE.beamMain}" stroke-width="1.2"/>
+      <circle cx="${cx}" cy="${cy}" r="${db10R.toFixed(1)}" fill="none" stroke="${p.beamOuter}" stroke-width="1" stroke-dasharray="2 3"/>
+      <circle cx="${cx}" cy="${cy}" r="${fwhmR.toFixed(1)}" fill="${p.beamFill}" stroke="${p.beamMain}" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <line x1="${cx - 5}" y1="${cy}" x2="${cx + 5}" y2="${cy}" stroke="${p.beamMain}" stroke-width="1.2"/>
+      <line x1="${cx}" y1="${cy - 5}" x2="${cx}" y2="${cy + 5}" stroke="${p.beamMain}" stroke-width="1.2"/>
     `;
 
-    // Trayectoria real de la fuente (recortada al círculo de radio maxExtent)
     const xs = obsData.skyOffsetXDeg;
     const ys = obsData.skyOffsetYDeg;
     const pts = [];
@@ -431,7 +510,7 @@ const DriftPlotter = (() => {
       const rad = Math.hypot(xs[i], ys[i]);
       if (rad <= maxExtent * 1.02) {
         const sx = cx + xs[i] * pxPerDeg;
-        const sy = cy - ys[i] * pxPerDeg; // +yDeg es arriba (mayor elevación)
+        const sy = cy - ys[i] * pxPerDeg;
         pts.push(`${pts.length === 0 ? 'M' : 'L'}${sx.toFixed(2)} ${sy.toFixed(2)}`);
         if (rad < minSep) {
           minSep = rad;
@@ -442,16 +521,16 @@ const DriftPlotter = (() => {
 
     if (pts.length > 1) {
       skyTrack.innerHTML = `
-        <path d="${pts.join(' ')}" fill="none" stroke="${PALETTE.track}" stroke-width="1.8" marker-end="url(#track-arrow)"/>
-        <circle cx="${minPx.x.toFixed(1)}" cy="${minPx.y.toFixed(1)}" r="3.5" fill="${PALETTE.track}" stroke="#ffffff" stroke-width="1.2"/>
+        <path d="${pts.join(' ')}" fill="none" stroke="${p.track}" stroke-width="1.8" marker-end="url(#track-arrow)"/>
+        <circle cx="${minPx.x.toFixed(1)}" cy="${minPx.y.toFixed(1)}" r="3.5" fill="${p.track}" stroke="${p.pointStroke}" stroke-width="1.2"/>
       `;
     }
 
     skyLabels.innerHTML = `
-      <text x="${cx}" y="18" fill="${PALETTE.tick}" font-size="10.5" font-family="'Liberation Mono', Consolas, monospace" text-anchor="middle">+ΔAlt</text>
-      <text x="${cx}" y="290" fill="${PALETTE.tick}" font-size="10.5" font-family="'Liberation Mono', Consolas, monospace" text-anchor="middle">−ΔAlt</text>
-      <text x="12" y="${cy + 4}" fill="${PALETTE.tick}" font-size="10.5" font-family="'Liberation Mono', Consolas, monospace" text-anchor="start">E</text>
-      <text x="288" y="${cy + 4}" fill="${PALETTE.tick}" font-size="10.5" font-family="'Liberation Mono', Consolas, monospace" text-anchor="end">O</text>
+      <text x="${cx}" y="18" fill="${p.tick}" font-size="10.5" font-family="'Liberation Mono', Consolas, monospace" text-anchor="middle">+ΔAlt</text>
+      <text x="${cx}" y="290" fill="${p.tick}" font-size="10.5" font-family="'Liberation Mono', Consolas, monospace" text-anchor="middle">−ΔAlt</text>
+      <text x="12" y="${cy + 4}" fill="${p.tick}" font-size="10.5" font-family="'Liberation Mono', Consolas, monospace" text-anchor="start">E</text>
+      <text x="288" y="${cy + 4}" fill="${p.tick}" font-size="10.5" font-family="'Liberation Mono', Consolas, monospace" text-anchor="end">O</text>
     `;
     if (skyStats) {
       skyStats.innerHTML = `<span>FWHM: ${obsData.beamFwhmDeg.toFixed(1)}°</span><span>sep. mín.: ${obsData.minSeparationDeg.toFixed(2)}°</span>`;
@@ -578,6 +657,7 @@ const DriftPlotter = (() => {
 
   return {
     init,
+    refreshTheme,
     setData,
     setAxis,
     setFit,

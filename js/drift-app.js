@@ -504,6 +504,57 @@ document.addEventListener('DOMContentLoaded', () => {
     reader.readAsText(file);
   }
 
+  // Tema: Sistema (default) / Oscuro / Claro
+  const THEME_STORAGE_KEY = 'driftscan-theme';
+  const themeButtons = document.querySelectorAll('[data-theme-choice]');
+  const systemDarkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function resolveTheme(pref) {
+    if (pref === 'dark') return 'dark';
+    if (pref === 'light') return 'light';
+    return (systemDarkMedia && systemDarkMedia.matches) ? 'dark' : 'light';
+  }
+
+  function applyThemePreference(pref, persist = true) {
+    const validPref = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'system';
+    const resolved = resolveTheme(validPref);
+    document.documentElement.dataset.themePref = validPref;
+    document.documentElement.dataset.theme = resolved;
+
+    themeButtons.forEach(btn => {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-theme-choice') === validPref ? 'true' : 'false');
+    });
+
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, validPref);
+      } catch (e) {}
+    }
+
+    if (typeof DriftPlotter !== 'undefined' && typeof DriftPlotter.refreshTheme === 'function') {
+      DriftPlotter.refreshTheme();
+    }
+  }
+
+  themeButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyThemePreference(btn.getAttribute('data-theme-choice'), true);
+    });
+  });
+
+  if (systemDarkMedia) {
+    const onSystemThemeChange = () => {
+      if (document.documentElement.dataset.themePref === 'system') {
+        applyThemePreference('system', false);
+      }
+    };
+    if (typeof systemDarkMedia.addEventListener === 'function') {
+      systemDarkMedia.addEventListener('change', onSystemThemeChange);
+    } else if (typeof systemDarkMedia.addListener === 'function') {
+      systemDarkMedia.addListener(onSystemThemeChange);
+    }
+  }
+
   // Inicialización
   populateSelects();
   populateCatalogTables();
@@ -513,6 +564,8 @@ document.addEventListener('DOMContentLoaded', () => {
     updateRoiIndicator();
     updateMeasurements();
   });
+
+  applyThemePreference(document.documentElement.dataset.themePref || 'system', false);
 
   // Eventos de parámetros
   benchmarkSelect.addEventListener('change', () => loadBenchmark(benchmarkSelect.value));
