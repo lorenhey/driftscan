@@ -1,5 +1,5 @@
 """
-Modelo principal de observación de Drift Scan.
+Contenedor principal de observaciones en drift scan / Core observation container for drift-scan data.
 """
 
 from astropy.time import Time

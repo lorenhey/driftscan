@@ -1,5 +1,5 @@
 """
-Generador de datos sintéticos con "verdad conocida".
+Generador de datos sintéticos con parámetros conocidos / Synthetic drift-scan generator with known ground truth.
 """
 
 import numpy as np

@@ -1,5 +1,6 @@
-/* DriftScan — Hoja de estilos técnico-instrumental (blanco y negro clásicos)
- * Modos: Sistema (por defecto), Claro (blanco clásico) y Oscuro (negro clásico).
+/* DriftScan — Hoja de estilos técnico-instrumental (blanco y negro clásicos) /
+ * Technical-instrumental stylesheet (classic black and white).
+ * Modos / Modes: Sistema/System (default), Claro/Light, Oscuro/Dark.
  */
 
 :root {
@@ -245,13 +246,15 @@ pre code {
   color: var(--accent);
 }
 
-/* Selector Sistema / Oscuro / Claro */
+/* Selector de idioma ES / EN y selector de tema Sistema / Oscuro / Claro */
+.lang-switcher,
 .theme-switcher {
   display: inline-flex;
   border: 1px solid var(--input-border);
   background: var(--bg-surface);
 }
 
+.lang-btn,
 .theme-btn {
   font-family: var(--font-sans);
   font-size: 12.5px;
@@ -263,14 +266,17 @@ pre code {
   cursor: pointer;
 }
 
+.lang-btn:last-child,
 .theme-btn:last-child {
   border-right: none;
 }
 
+.lang-btn:hover,
 .theme-btn:hover {
   background: var(--btn-hover);
 }
 
+.lang-btn[aria-pressed="true"],
 .theme-btn[aria-pressed="true"] {
   background: var(--btn-primary-bg);
   color: var(--btn-primary-ink);

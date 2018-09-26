@@ -1,11 +1,11 @@
 /**
- * DriftScan — Motor astronómico y de reducción en navegador.
- * - Fecha juliana (JD), GMST (IAU 1982), LMST y ángulo horario (HA)
- * - Transformación Ecuatorial → Alt/Az y separación angular en gran círculo
- * - Proyección tangencial (E-O, S-N) del cruce sobre el plano del haz
- * - Respuestas de haz: Gaussiano y disco de Airy [2 J1(u)/u]^2
- * - Ajuste polinomial de línea base (normalizado, órdenes 0, 1, 2)
- * - Ajuste gaussiano no lineal por Levenberg-Marquardt con residuos de apuntamiento
+ * DriftScan — Motor astronómico y de reducción en navegador / Browser astronomy and reduction engine.
+ * - Fecha juliana (JD), GMST (IAU 1982), LMST y ángulo horario (HA) / Julian Date, GMST, LMST & HA
+ * - Transformación Ecuatorial → Alt/Az y separación angular / Equatorial → Alt/Az & great-circle separation
+ * - Proyección tangencial (E-O, S-N) del cruce sobre el plano del haz / Beam-plane tangent projection
+ * - Respuestas de haz: Gaussiano y disco de Airy [2 J1(u)/u]^2 / Gaussian & Airy beam patterns
+ * - Ajuste polinomial de línea base (normalizado, órdenes 0, 1, 2) / Normalized polynomial baseline fit
+ * - Ajuste gaussiano no lineal por Levenberg-Marquardt / Nonlinear Levenberg-Marquardt Gaussian fit
  */
 
 const DriftEngine = (() => {
@@ -665,15 +665,16 @@ const DriftEngine = (() => {
   /**
    * Genera un CSV limpio con la serie temporal observada, ejes calculados y ajustes opcionales.
    */
-  function exportToCSV(obs, baselineArr = null) {
+  function exportToCSV(obs, baselineArr = null, lang = 'es') {
     const headers = obs.hasCelestialGeometry
       ? ['timestamp_utc', 'elapsed_s', 'lmst_h', 'ha_deg', 'offset_along_deg', 'sep_total_deg', 'ta_k']
       : ['x_file', 'ta_k'];
 
     if (baselineArr) headers.push('baseline_k', 'ta_minus_baseline_k');
 
+    const unknownSite = lang === 'en' ? 'UNKNOWN' : 'DESCONOCIDO';
     const lines = [
-      `# DriftScan export — target: ${obs.target.name}; site: ${obs.site ? obs.site.name : 'DESCONOCIDO'}`,
+      `# DriftScan export — target: ${obs.target.name}; site: ${obs.site ? obs.site.name : unknownSite}`,
       headers.join(',')
     ];
 

@@ -1,5 +1,5 @@
 """
-Módulo para la planificación de tránsitos.
+Planificación de tránsitos y ventanas de observación / Transit planning and observation window scheduling.
 """
 
 from astropy.time import Time, TimeDelta

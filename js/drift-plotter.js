@@ -1,5 +1,6 @@
 /**
- * DriftScan — Visualizador SVG de doble vista (curva de tránsito + corte del haz en cielo).
+ * DriftScan — Visualizador SVG de doble vista (curva de tránsito + corte del haz en cielo) /
+ * Dual-view SVG plotter (transit curve + beam-plane sky cross section).
  * Se adapta dinámicamente a blanco clásico (claro) y negro clásico (oscuro).
  */
 
@@ -10,8 +11,55 @@ const DriftPlotter = (() => {
   let fitData = null;
   let baselineData = null;
   let currentAxis = 'elapsed';
+  let currentLang = 'es';
   let currentROI = null;
   let onRoiSelectedCallback = null;
+
+  const PLOT_TEXT = {
+    es: {
+      mainAria: 'Curva de temperatura de antena en drift scan',
+      skyAria: 'Proyección bidimensional del cruce sobre el haz de la antena',
+      axisCustom: 'Eje del archivo cargado (columna 1)',
+      axisElapsed: 'Tiempo transcurrido desde inicio (s)',
+      axisLst: 'Tiempo sidéreo local medio LMST (horas)',
+      axisHa: 'Ángulo horario HA (grados)',
+      axisOffset: 'Desplazamiento a lo largo del barrido E → O (grados)',
+      axisSep: 'Separación angular total θ respecto al boresight (grados)',
+      yGeom: 'Temperatura de antena TA (K)',
+      yCustom: 'Señal registrada (columna 2)',
+      skyNoGeom1: 'Geometría celeste no disponible',
+      skyNoGeom2: 'El CSV cargado no declara sitio ni época.',
+      skyNoGeomStats: '<span>FWHM: DESCONOCIDO</span><span>sep. mín.: N/D</span>',
+      westShort: 'O',
+      minSepLabel: 'sep. mín.:',
+      signalPrefix: 'Señal:',
+      noHeaderTooltip: 'LMST/HA: DESCONOCIDO (sin cabecera)'
+    },
+    en: {
+      mainAria: 'Drift-scan antenna temperature curve',
+      skyAria: '2D projection of the transit across the antenna beam',
+      axisCustom: 'Loaded file axis (column 1)',
+      axisElapsed: 'Elapsed time from start (s)',
+      axisLst: 'Local mean sidereal time LMST (hours)',
+      axisHa: 'Hour angle HA (degrees)',
+      axisOffset: 'Along-track offset E → W (degrees)',
+      axisSep: 'Total angular separation θ from boresight (degrees)',
+      yGeom: 'Antenna temperature TA (K)',
+      yCustom: 'Recorded signal (column 2)',
+      skyNoGeom1: 'Sky geometry unavailable',
+      skyNoGeom2: 'Loaded CSV does not declare site or epoch.',
+      skyNoGeomStats: '<span>FWHM: UNKNOWN</span><span>min. sep.: N/A</span>',
+      westShort: 'W',
+      minSepLabel: 'min. sep.:',
+      signalPrefix: 'Signal:',
+      noHeaderTooltip: 'LMST/HA: UNKNOWN (no header)'
+    }
+  };
+
+  function tr(key) {
+    const dict = PLOT_TEXT[currentLang] || PLOT_TEXT.es;
+    return dict[key] !== undefined ? dict[key] : PLOT_TEXT.es[key];
+  }
 
   let roiStartX = 0;
   let viewBounds = null;
@@ -187,6 +235,16 @@ const DriftPlotter = (() => {
     }
   }
 
+  function setLang(lang) {
+    currentLang = lang === 'en' ? 'en' : 'es';
+    if (mainSvg) mainSvg.setAttribute('aria-label', tr('mainAria'));
+    if (skySvg) skySvg.setAttribute('aria-label', tr('skyAria'));
+    if (obsData) {
+      renderMainPlot();
+      renderSkyPlot();
+    }
+  }
+
   function setData(observation, axis = 'elapsed') {
     obsData = observation;
     currentAxis = axis;
@@ -244,13 +302,13 @@ const DriftPlotter = (() => {
 
   function getAxisUnitLabel() {
     if (obsData && !obsData.hasCelestialGeometry) {
-      return 'Eje del archivo cargado (columna 1)';
+      return tr('axisCustom');
     }
-    if (currentAxis === 'elapsed') return 'Tiempo transcurrido desde inicio (s)';
-    if (currentAxis === 'lst') return 'Tiempo sidéreo local medio LMST (horas)';
-    if (currentAxis === 'ha') return 'Ángulo horario HA (grados)';
-    if (currentAxis === 'offset') return 'Desplazamiento a lo largo del barrido E → O (grados)';
-    if (currentAxis === 'sep') return 'Separación angular total θ respecto al boresight (grados)';
+    if (currentAxis === 'elapsed') return tr('axisElapsed');
+    if (currentAxis === 'lst') return tr('axisLst');
+    if (currentAxis === 'ha') return tr('axisHa');
+    if (currentAxis === 'offset') return tr('axisOffset');
+    if (currentAxis === 'sep') return tr('axisSep');
     return '';
   }
 
@@ -376,7 +434,7 @@ const DriftPlotter = (() => {
     axesHtml += `
       <rect x="${PLOT.left}" y="${PLOT.top}" width="${PLOT.right - PLOT.left}" height="${PLOT.bottom - PLOT.top}" fill="none" stroke="${p.frame}" stroke-width="1.2"/>
       <text x="${(PLOT.left + PLOT.right) / 2}" y="${PLOT.bottom + 40}" fill="${p.axisLabel}" font-size="12.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle">${getAxisUnitLabel()}</text>
-      <text x="17" y="${(PLOT.top + PLOT.bottom) / 2}" fill="${p.axisLabel}" font-size="12.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle" transform="rotate(-90 17 ${(PLOT.top + PLOT.bottom) / 2})">${obsData.hasCelestialGeometry ? 'Temperatura de antena TA (K)' : 'Señal registrada (columna 2)'}</text>
+      <text x="17" y="${(PLOT.top + PLOT.bottom) / 2}" fill="${p.axisLabel}" font-size="12.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle" transform="rotate(-90 17 ${(PLOT.top + PLOT.bottom) / 2})">${obsData.hasCelestialGeometry ? tr('yGeom') : tr('yCustom')}</text>
     `;
 
     gridGroup.innerHTML = gridHtml;
@@ -463,10 +521,10 @@ const DriftPlotter = (() => {
     if (!obsData.hasCelestialGeometry) {
       skyLabels.innerHTML = `
         <rect x="18" y="18" width="264" height="264" fill="none" stroke="${p.skyGrid}" stroke-dasharray="3 3"/>
-        <text x="${cx}" y="${cy - 8}" fill="${p.tick}" font-size="11.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle">Geometría celeste no disponible</text>
-        <text x="${cx}" y="${cy + 12}" fill="${p.skyRingLabel}" font-size="10.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle">El CSV cargado no declara sitio ni época.</text>
+        <text x="${cx}" y="${cy - 8}" fill="${p.tick}" font-size="11.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle">${tr('skyNoGeom1')}</text>
+        <text x="${cx}" y="${cy + 12}" fill="${p.skyRingLabel}" font-size="10.5" font-family="Tahoma, Arial, sans-serif" text-anchor="middle">${tr('skyNoGeom2')}</text>
       `;
-      if (skyStats) skyStats.innerHTML = '<span>FWHM: DESCONOCIDO</span><span>sep. mín.: N/D</span>';
+      if (skyStats) skyStats.innerHTML = tr('skyNoGeomStats');
       return;
     }
 
@@ -530,10 +588,10 @@ const DriftPlotter = (() => {
       <text x="${cx}" y="18" fill="${p.tick}" font-size="10.5" font-family="'Liberation Mono', Consolas, monospace" text-anchor="middle">+ΔAlt</text>
       <text x="${cx}" y="290" fill="${p.tick}" font-size="10.5" font-family="'Liberation Mono', Consolas, monospace" text-anchor="middle">−ΔAlt</text>
       <text x="12" y="${cy + 4}" fill="${p.tick}" font-size="10.5" font-family="'Liberation Mono', Consolas, monospace" text-anchor="start">E</text>
-      <text x="288" y="${cy + 4}" fill="${p.tick}" font-size="10.5" font-family="'Liberation Mono', Consolas, monospace" text-anchor="end">O</text>
+      <text x="288" y="${cy + 4}" fill="${p.tick}" font-size="10.5" font-family="'Liberation Mono', Consolas, monospace" text-anchor="end">${tr('westShort')}</text>
     `;
     if (skyStats) {
-      skyStats.innerHTML = `<span>FWHM: ${obsData.beamFwhmDeg.toFixed(1)}°</span><span>sep. mín.: ${obsData.minSeparationDeg.toFixed(2)}°</span>`;
+      skyStats.innerHTML = `<span>FWHM: ${obsData.beamFwhmDeg.toFixed(1)}°</span><span>${tr('minSepLabel')} ${obsData.minSeparationDeg.toFixed(2)}°</span>`;
     }
   }
 
@@ -618,7 +676,7 @@ const DriftPlotter = (() => {
         chTxt2.setAttribute('y', by + 32);
         chTxt2.textContent = obsData.hasCelestialGeometry
           ? `TA: ${obsData.antennaTempK[closestIdx].toFixed(2)} K`
-          : `Señal: ${obsData.antennaTempK[closestIdx].toFixed(3)}`;
+          : `${tr('signalPrefix')} ${obsData.antennaTempK[closestIdx].toFixed(3)}`;
 
         chTxt3.setAttribute('x', bx + 8);
         chTxt3.setAttribute('y', by + 47);
@@ -626,7 +684,7 @@ const DriftPlotter = (() => {
           const lmst = ((obsData.lstHours[closestIdx] % 24) + 24) % 24;
           chTxt3.textContent = `LMST ${lmst.toFixed(3)}h | HA ${obsData.hourAnglesDeg[closestIdx].toFixed(2)}° | θ ${obsData.totalSeparationDeg[closestIdx].toFixed(2)}°`;
         } else {
-          chTxt3.textContent = 'LMST/HA: DESCONOCIDO (sin cabecera)';
+          chTxt3.textContent = tr('noHeaderTooltip');
         }
       } else if (!isMouseDown) {
         chGroup.style.display = 'none';
@@ -658,6 +716,7 @@ const DriftPlotter = (() => {
   return {
     init,
     refreshTheme,
+    setLang,
     setData,
     setAxis,
     setFit,

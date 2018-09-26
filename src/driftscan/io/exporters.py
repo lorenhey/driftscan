@@ -1,5 +1,5 @@
 """
-Exportadores para DriftScan.
+Exportadores de observaciones y sesiones para DriftScan / Observation and session exporters for DriftScan.
 """
 
 from pathlib import Path

@@ -1,5 +1,5 @@
 """
-Módulo para ajustar baselines y tránsitos a observaciones de Drift Scan.
+Ajuste de líneas de base y perfiles de tránsito para observaciones en drift scan / Baseline and transit profile fitting for drift-scan observations.
 """
 
 import numpy as np

@@ -1,5 +1,5 @@
 """
-Modelos geométricos del Drift Scan.
+Modelos geométricos de haz fijo para drift scan / Fixed-beam geometric models for drift-scan observations.
 """
 
 from abc import ABC, abstractmethod

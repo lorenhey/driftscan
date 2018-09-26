@@ -1,5 +1,5 @@
 """
-Lectores de datos para DriftScan.
+Lectores de series temporales para DriftScan / Time-series data readers for DriftScan.
 """
 
 import numpy as np

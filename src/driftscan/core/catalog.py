@@ -1,5 +1,5 @@
 """
-Catálogo local y objetos móviles.
+Catálogo local de radiofuentes y objetos móviles / Local catalog of radio sources and moving objects.
 """
 
 from driftscan.core.geometry import FixedTarget, SunTarget, Target

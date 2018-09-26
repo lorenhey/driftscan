@@ -4,18 +4,23 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DriftScan — Planificación y análisis de observaciones en drift scan</title>
-  <meta name="description" content="Herramienta de radioastronomía para planificar y analizar observaciones en tránsito (drift scan): tiempo sidéreo local, geometría celeste, ajuste de línea base y perfil de haz.">
+  <meta name="description" content="Herramienta de radioastronomía para planificar y analizar observaciones en tránsito (drift scan): tiempo sidéreo local, geometría celeste, ajuste de línea base y perfil de haz. / Radio astronomy tool for planning and analyzing drift-scan observations: local sidereal time, sky geometry, baseline fitting, and beam profile.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111111'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-dasharray='3 2'/%3E%3Cline x1='3' y1='16' x2='29' y2='16' stroke='%23ffffff' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23ffffff'/%3E%3C/svg%3E">
   <script>
     (function () {
       var pref = 'system';
+      var lang = 'es';
       try {
         var saved = localStorage.getItem('driftscan-theme');
         if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
+        var savedLang = localStorage.getItem('driftscan-lang');
+        if (savedLang === 'es' || savedLang === 'en') lang = savedLang;
       } catch (e) {}
       var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.dataset.themePref = pref;
       document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+      document.documentElement.dataset.lang = lang;
+      document.documentElement.lang = lang;
     })();
   </script>
   <link rel="stylesheet" href="css/style.css">
@@ -25,17 +30,21 @@
   <header class="site-header">
     <div class="header-inner">
       <div class="brand-block">
-        <h1>DriftScan</h1><span class="brand-version">v2.0.0</span>
-        <p class="brand-tagline">El radiotelescopio permanece fijo; la rotación terrestre barre la fuente a través del haz.</p>
+        <h1>DriftScan</h1><span class="brand-version">v0.8.0</span>
+        <p class="brand-tagline" data-i18n="header.tagline">El radiotelescopio permanece fijo; la rotación terrestre barre la fuente a través del haz.</p>
       </div>
-      <nav class="header-links" aria-label="Enlaces principales y apariencia">
-        <a href="https://github.com/lorenhey/driftscan" target="_blank" rel="noopener noreferrer">Repositorio GitHub</a>
-        <a href="#cli">Paquete Python / CLI</a>
-        <button type="button" id="btn-print" class="header-link-btn">Imprimir hoja</button>
-        <div class="theme-switcher" role="group" aria-label="Tema de color">
-          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true">Sistema</button>
-          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false">Oscuro</button>
-          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false">Claro</button>
+      <nav class="header-links" aria-label="Enlaces principales y apariencia" data-i18n-aria="header.navAria">
+        <a href="https://github.com/lorenhey/driftscan" target="_blank" rel="noopener noreferrer" data-i18n="header.github">Repositorio GitHub</a>
+        <a href="#cli" data-i18n="header.cli">Paquete Python / CLI</a>
+        <button type="button" id="btn-print" class="header-link-btn" data-i18n="header.print">Imprimir hoja</button>
+        <div class="lang-switcher" role="group" aria-label="Idioma" data-i18n-aria="header.langAria">
+          <button type="button" class="lang-btn" data-lang-choice="es" aria-pressed="true">ES</button>
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="false">EN</button>
+        </div>
+        <div class="theme-switcher" role="group" aria-label="Tema de color" data-i18n-aria="header.themeAria">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true" data-i18n="theme.system">Sistema</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme.dark">Oscuro</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme.light">Claro</button>
         </div>
       </nav>
     </div>
@@ -46,16 +55,16 @@
     <!-- Índice lateral izquierdo y estado de la observación -->
     <aside class="sidebar">
       <div class="sidebar-sticky">
-        <p class="sidebar-nav-title">Contenido</p>
+        <p class="sidebar-nav-title" data-i18n="sidebar.contents">Contenido</p>
         <ul class="sidebar-nav">
-          <li><a href="#observacion">1. Trazador y reducción</a></li>
-          <li><a href="#catalogo">2. Catálogo y estaciones</a></li>
-          <li><a href="#metodo">3. Fundamentos físicos</a></li>
-          <li><a href="#cli">4. CLI y API en Python</a></li>
-          <li><a href="#licencia">5. Dominio público (CC0)</a></li>
+          <li><a href="#observacion" data-i18n="sidebar.nav1">1. Trazador y reducción</a></li>
+          <li><a href="#catalogo" data-i18n="sidebar.nav2">2. Catálogo y estaciones</a></li>
+          <li><a href="#metodo" data-i18n="sidebar.nav3">3. Fundamentos físicos</a></li>
+          <li><a href="#cli" data-i18n="sidebar.nav4">4. CLI y API en Python</a></li>
+          <li><a href="#licencia" data-i18n="sidebar.nav5">5. Dominio público (CC0)</a></li>
         </ul>
 
-        <p class="sidebar-meta-title">Observación activa</p>
+        <p class="sidebar-meta-title" data-i18n="sidebar.activeObs">Observación activa</p>
         <dl id="obs-meta-list" class="obs-meta">
           <!-- Poblado por JS -->
         </dl>
@@ -69,71 +78,71 @@
       <!-- 1. SIMULACIÓN, CARGA CSV Y REDUCCIÓN DE TRÁNSITO             -->
       <!-- ============================================================ -->
       <section id="observacion" class="doc-section">
-        <h2>1. Trazador de tránsito y reducción de perfil</h2>
-        <p class="section-lead">
+        <h2 data-i18n="sec1.title">1. Trazador de tránsito y reducción de perfil</h2>
+        <p class="section-lead" data-i18n="sec1.lead">
           Convertí una serie temporal potencia–tiempo en coordenadas sidéreas y angulares. Podés simular un tránsito de meridiano (centrado o desplazado en elevación) o cargar un archivo CSV propio para ajustar línea base y ancho de haz.
         </p>
 
         <fieldset class="control-box">
-          <legend>Configuración geométrica y radiométrica</legend>
+          <legend data-i18n="sec1.legend">Configuración geométrica y radiométrica</legend>
 
           <div class="form-grid-4">
             <div class="field">
-              <label for="benchmark-select">Escenario de referencia</label>
+              <label for="benchmark-select" data-i18n="ctrl.benchmark">Escenario de referencia</label>
               <select id="benchmark-select"></select>
             </div>
             <div class="field">
-              <label for="site-select">Observatorio</label>
+              <label for="site-select" data-i18n="ctrl.site">Observatorio</label>
               <select id="site-select"></select>
             </div>
             <div class="field">
-              <label for="target-select">Radiofuente (J2000)</label>
+              <label for="target-select" data-i18n="ctrl.target">Radiofuente (J2000)</label>
               <select id="target-select"></select>
             </div>
             <div class="field">
-              <label for="axis-select">Eje horizontal</label>
+              <label for="axis-select" data-i18n="ctrl.axis">Eje horizontal</label>
               <select id="axis-select">
-                <option value="elapsed" selected>Tiempo transcurrido (s)</option>
-                <option value="lst">Tiempo sidéreo LMST (h)</option>
-                <option value="ha">Ángulo horario HA (°)</option>
-                <option value="offset">Desplazamiento E → O (°)</option>
-                <option value="sep">Separación angular θ (°)</option>
+                <option value="elapsed" selected data-i18n="axis.elapsed">Tiempo transcurrido (s)</option>
+                <option value="lst" data-i18n="axis.lst">Tiempo sidéreo LMST (h)</option>
+                <option value="ha" data-i18n="axis.ha">Ángulo horario HA (°)</option>
+                <option value="offset" data-i18n="axis.offset">Desplazamiento E → O (°)</option>
+                <option value="sep" data-i18n="axis.sep">Separación angular θ (°)</option>
               </select>
             </div>
           </div>
 
           <div class="form-grid-5">
             <div class="field">
-              <label for="input-fwhm-deg"><span>Ancho de haz FWHM</span><span id="label-fwhm-val" class="field-val">2.4°</span></label>
+              <label for="input-fwhm-deg"><span data-i18n="ctrl.fwhm">Ancho de haz FWHM</span><span id="label-fwhm-val" class="field-val">2.4°</span></label>
               <input type="range" id="input-fwhm-deg" min="0.2" max="6.0" step="0.1" value="2.4">
             </div>
             <div class="field">
-              <label for="input-elev-offset"><span>Offset elevación ΔAlt</span><span id="label-elev-offset-val" class="field-val">+0.0°</span></label>
+              <label for="input-elev-offset"><span data-i18n="ctrl.elevOffset">Offset elevación ΔAlt</span><span id="label-elev-offset-val" class="field-val">+0.0°</span></label>
               <input type="range" id="input-elev-offset" min="-3.0" max="3.0" step="0.1" value="0.0">
             </div>
             <div class="field">
-              <label for="input-tsys-k"><span>Fondo T<sub>sys</sub></span><span id="label-tsys-val" class="field-val">48 K</span></label>
+              <label for="input-tsys-k"><span data-i18n-html="ctrl.tsys">Fondo T<sub>sys</sub></span><span id="label-tsys-val" class="field-val">48 K</span></label>
               <input type="range" id="input-tsys-k" min="20" max="150" step="1" value="48">
             </div>
             <div class="field">
-              <label for="input-tsrc-k"><span>Fuente T<sub>src</sub></span><span id="label-tsrc-val" class="field-val">24.5 K</span></label>
+              <label for="input-tsrc-k"><span data-i18n-html="ctrl.tsrc">Fuente T<sub>src</sub></span><span id="label-tsrc-val" class="field-val">24.5 K</span></label>
               <input type="range" id="input-tsrc-k" min="2" max="140" step="0.5" value="24.5">
             </div>
             <div class="field">
-              <label for="beam-model-select">Patrón de haz</label>
+              <label for="beam-model-select" data-i18n="ctrl.beamModel">Patrón de haz</label>
               <select id="beam-model-select">
-                <option value="gaussian" selected>Gaussiano</option>
-                <option value="airy">Disco de Airy [2 J1(u)/u]²</option>
+                <option value="gaussian" selected data-i18n="beam.gaussian">Gaussiano</option>
+                <option value="airy" data-i18n="beam.airy">Disco de Airy [2 J1(u)/u]²</option>
               </select>
             </div>
           </div>
 
           <div class="action-bar">
-            <label for="input-duration-min" style="font-size:12.5px; color: var(--ink-muted);">Duración (min):</label>
+            <label for="input-duration-min" style="font-size:12.5px; color: var(--ink-muted);" data-i18n="ctrl.duration">Duración (min):</label>
             <input type="number" id="input-duration-min" min="5" max="240" step="5" value="45" style="width: 74px;">
-            <button type="button" id="btn-simulate" class="btn-primary">Simular tránsito</button>
-            <button type="button" id="btn-reset-zoom" class="btn">Limpiar ROI</button>
-            <button type="button" id="btn-export-csv" class="btn">Exportar CSV</button>
+            <button type="button" id="btn-simulate" class="btn-primary" data-i18n="btn.simulate">Simular tránsito</button>
+            <button type="button" id="btn-reset-zoom" class="btn" data-i18n="btn.resetZoom">Limpiar ROI</button>
+            <button type="button" id="btn-export-csv" class="btn" data-i18n="btn.exportCsv">Exportar CSV</button>
             <span id="roi-indicator" class="roi-hint"></span>
           </div>
         </fieldset>
@@ -144,25 +153,25 @@
         <div class="plots-grid">
           <div class="plot-panel">
             <div class="plot-header">
-              <span class="plot-title">Perfil de tránsito observado</span>
+              <span class="plot-title" data-i18n="plot.mainTitle">Perfil de tránsito observado</span>
               <div class="legend-inline">
-                <span class="legend-item"><span class="swatch"></span>Señal T<sub>A</sub></span>
-                <span class="legend-item"><span class="swatch swatch-base"></span>Línea base</span>
-                <span class="legend-item"><span class="swatch swatch-fit"></span>Ajuste gaussiano</span>
+                <span class="legend-item"><span class="swatch"></span><span data-i18n-html="plot.legSignal">Señal T<sub>A</sub></span></span>
+                <span class="legend-item"><span class="swatch swatch-base"></span><span data-i18n="plot.legBaseline">Línea base</span></span>
+                <span class="legend-item"><span class="swatch swatch-fit"></span><span data-i18n="plot.legFit">Ajuste gaussiano</span></span>
               </div>
             </div>
             <div id="main-plot-container"></div>
-            <p class="plot-caption">
+            <p class="plot-caption" data-i18n="plot.mainCaption">
               Mové el cursor sobre la curva para inspeccionar coordenadas en cada muestra. Arrastrá horizontalmente para fijar una región de interés (ROI) de enmascaramiento y ajuste.
             </p>
           </div>
 
           <div class="plot-panel">
             <div class="plot-header">
-              <span class="plot-title">Corte en el plano del haz</span>
+              <span class="plot-title" data-i18n="plot.skyTitle">Corte en el plano del haz</span>
             </div>
             <div id="sky-plot-container"></div>
-            <p class="plot-caption">
+            <p class="plot-caption" data-i18n="plot.skyCaption">
               Círculo interior punteado: contorno FWHM (−3 dB). Círculo exterior: −10 dB. Trazo rojo: deriva real Este → Oeste de la fuente respecto al eje óptico.
             </p>
           </div>
@@ -171,46 +180,46 @@
         <!-- Operaciones de reducción y tabla de resultados -->
         <div class="workbench-lower">
           <fieldset class="control-box">
-            <legend>Reducción y carga de archivo</legend>
+            <legend data-i18n="red.legend">Reducción y carga de archivo</legend>
 
             <div class="tool-group">
-              <h4>1. Sustracción de línea base</h4>
+              <h4 data-i18n="red.baseTitle">1. Sustracción de línea base</h4>
               <div class="inline-controls">
-                <select id="baseline-poly-order" aria-label="Orden polinomial de línea base">
-                  <option value="0">Constante (orden 0)</option>
-                  <option value="1" selected>Lineal (orden 1)</option>
-                  <option value="2">Cuadrática (orden 2)</option>
+                <select id="baseline-poly-order" aria-label="Orden polinomial de línea base" data-i18n-aria="red.baseOrderAria">
+                  <option value="0" data-i18n="red.order0">Constante (orden 0)</option>
+                  <option value="1" selected data-i18n="red.order1">Lineal (orden 1)</option>
+                  <option value="2" data-i18n="red.order2">Cuadrática (orden 2)</option>
                 </select>
-                <button type="button" id="btn-fit-baseline" class="btn">Ajustar</button>
-                <button type="button" id="btn-reset-baseline" class="btn">Quitar</button>
+                <button type="button" id="btn-fit-baseline" class="btn" data-i18n="red.btnFit">Ajustar</button>
+                <button type="button" id="btn-reset-baseline" class="btn" data-i18n="red.btnClear">Quitar</button>
               </div>
-              <p>Ajuste por mínimos cuadrados normalizado fuera de la ROI (o usando los extremos pre/post-tránsito 18 % / 18 % si no hay ROI).</p>
+              <p data-i18n="red.baseDesc">Ajuste por mínimos cuadrados normalizado fuera de la ROI (o usando los extremos pre/post-tránsito 18 % / 18 % si no hay ROI).</p>
             </div>
 
             <div class="tool-group">
-              <h4>2. Ajuste gaussiano (Levenberg-Marquardt)</h4>
-              <button type="button" id="btn-fit-gaussian" class="btn-primary" style="width:100%;">Ajustar perfil gaussiano</button>
-              <p>Estima T<sub>peak</sub>, centro μ, dispersión σ, FWHM y residuo de apuntamiento respecto a HA = 0.</p>
+              <h4 data-i18n="red.gaussTitle">2. Ajuste gaussiano (Levenberg-Marquardt)</h4>
+              <button type="button" id="btn-fit-gaussian" class="btn-primary" style="width:100%;" data-i18n="red.btnGauss">Ajustar perfil gaussiano</button>
+              <p data-i18n-html="red.gaussDesc">Estima T<sub>peak</sub>, centro μ, dispersión σ, FWHM y residuo de apuntamiento respecto a HA = 0.</p>
               <div id="fit-summary-note" class="fit-note"></div>
             </div>
 
             <div class="tool-group">
-              <h4>3. Abrir serie externa (CSV / TXT)</h4>
+              <h4 data-i18n="red.fileTitle">3. Abrir serie externa (CSV / TXT)</h4>
               <div id="drift-drop-zone" class="drop-box">
-                Arrastrá un archivo tabular de 2 columnas (tiempo en s o ISO-8601 UTC, señal) o elegilo desde disco:
-                <input type="file" id="drift-file-input" accept=".csv,.txt,.tsv,.dat" aria-label="Cargar archivo CSV o TXT de drift scan">
+                <span data-i18n="red.dropPrompt">Arrastrá un archivo tabular de 2 columnas (tiempo en s o ISO-8601 UTC, señal) o elegilo desde disco:</span>
+                <input type="file" id="drift-file-input" accept=".csv,.txt,.tsv,.dat" aria-label="Cargar archivo CSV o TXT de drift scan" data-i18n-aria="red.fileAria">
               </div>
             </div>
           </fieldset>
 
           <div>
-            <h3 style="margin-top:0;">Mediciones de la observación</h3>
+            <h3 style="margin-top:0;" data-i18n="meas.title">Mediciones de la observación</h3>
             <div class="table-wrap">
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Parámetro</th>
-                    <th class="num">Valor medido</th>
+                    <th data-i18n="meas.colParam">Parámetro</th>
+                    <th class="num" data-i18n="meas.colValue">Valor medido</th>
                   </tr>
                 </thead>
                 <tbody id="measurements-table-body">
@@ -226,39 +235,39 @@
       <!-- 2. CATÁLOGO DE RADIOFUENTES Y ESTACIONES                     -->
       <!-- ============================================================ -->
       <section id="catalogo" class="doc-section">
-        <h2>2. Catálogo de radiofuentes y observatorios</h2>
-        <p class="section-lead">
+        <h2 data-i18n="sec2.title">2. Catálogo de radiofuentes y observatorios</h2>
+        <p class="section-lead" data-i18n="sec2.lead">
           Calibradores de flujo y estaciones de referencia incluidos en la herramienta. Cada fila puede cargarse directamente en el trazador superior.
         </p>
 
-        <h3>Radiofuentes calibradoras (época J2000.0)</h3>
+        <h3 data-i18n="sec2.targetsTitle">Radiofuentes calibradoras (época J2000.0)</h3>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Fuente</th>
-                <th>Tipo</th>
-                <th class="num">Ascensión recta (α)</th>
-                <th class="num">Declinación (δ)</th>
-                <th class="num">Flujo 1.4 GHz</th>
-                <th class="action-col">Acción</th>
+                <th data-i18n="sec2.colSource">Fuente</th>
+                <th data-i18n="sec2.colType">Tipo</th>
+                <th class="num" data-i18n="sec2.colRa">Ascensión recta (α)</th>
+                <th class="num" data-i18n="sec2.colDec">Declinación (δ)</th>
+                <th class="num" data-i18n="sec2.colFlux">Flujo 1.4 GHz</th>
+                <th class="action-col" data-i18n="sec2.colAction">Acción</th>
               </tr>
             </thead>
             <tbody id="catalog-targets-body"></tbody>
           </table>
         </div>
 
-        <h3>Estaciones radioastronómicas</h3>
+        <h3 data-i18n="sec2.sitesTitle">Estaciones radioastronómicas</h3>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Observatorio</th>
-                <th class="num">Latitud</th>
-                <th class="num">Longitud</th>
-                <th class="num">Altitud</th>
-                <th class="num">Diámetro</th>
-                <th class="action-col">Acción</th>
+                <th data-i18n="sec2.colObs">Observatorio</th>
+                <th class="num" data-i18n="sec2.colLat">Latitud</th>
+                <th class="num" data-i18n="sec2.colLon">Longitud</th>
+                <th class="num" data-i18n="sec2.colElev">Altitud</th>
+                <th class="num" data-i18n="sec2.colDiam">Diámetro</th>
+                <th class="action-col" data-i18n="sec2.colAction">Acción</th>
               </tr>
             </thead>
             <tbody id="catalog-sites-body"></tbody>
@@ -270,15 +279,15 @@
       <!-- 3. FUNDAMENTOS FÍSICOS Y CONVENCIONES                        -->
       <!-- ============================================================ -->
       <section id="metodo" class="doc-section">
-        <h2>3. Fundamentos y convenciones</h2>
-        <p class="section-lead">
+        <h2 data-i18n="sec3.title">3. Fundamentos y convenciones</h2>
+        <p class="section-lead" data-i18n="sec3.lead">
           En un drift scan, la antena queda estacionada en una dirección fija y la rotación terrestre traslada el cielo sobre el haz. Convertir tiempo a ángulo exige conocer la geometría real y la declinación observada.
         </p>
 
         <div class="method-columns">
           <div>
-            <h3>Rotación sidérea y velocidad en el cielo</h3>
-            <p>
+            <h3 data-i18n="sec3.sub1">Rotación sidérea y velocidad en el cielo</h3>
+            <p data-i18n="sec3.p1">
               Un día sidéreo medio dura 86164.0905 s de tiempo solar medio, lo que define una velocidad angular de rotación terrestre de:
             </p>
             <div class="formula">
@@ -286,7 +295,7 @@
               <span class="frac"><span class="num-part">360°</span><span class="den-part">86164.0905 s</span></span>
               ≈ 15.04107° / h ≈ 15.04107″ / s
             </div>
-            <p>
+            <p data-i18n-html="sec3.p2">
               Para una fuente a declinación <i>δ</i> que cruza el meridiano, el desplazamiento angular real sobre la esfera celeste no es 15°/hora, sino que se acorta por el paralelo de declinación:
             </p>
             <div class="formula">
@@ -295,50 +304,50 @@
               Δ<i>t</i><sub>HPBW</sub> =
               <span class="frac"><span class="num-part">HPBW</span><span class="den-part"><i>ω</i><sub>⊕</sub> · cos(<i>δ</i>)</span></span>
             </div>
-            <p>
+            <p data-i18n-html="sec3.p3">
               En geometrías fuera del meridiano (Alt/Az arbitrario fijo) la relación tiempo–ángulo deja de ser una constante simple y debe evaluarse calculando la separación geodésica <i>θ</i>(<i>t</i>) instante a instante.
             </p>
 
-            <h3>Tránsito de meridiano</h3>
-            <p>
+            <h3 data-i18n="sec3.sub2">Tránsito de meridiano</h3>
+            <p data-i18n="sec3.p4">
               En un instrumento alineado con el meridiano local (Az = 0° Norte o Az = 180° Sur), la fuente alcanza su culminación superior cuando el ángulo horario se anula:
             </p>
-            <div class="formula">
+            <div class="formula" data-i18n-html="sec3.fMeridian">
               HA = LST − <i>α</i> = 0 &nbsp;⇒&nbsp; LST<sub>tránsito</sub> = <i>α</i><br>
               Alt<sub>culm</sub> = 90° − |<i>φ</i> − <i>δ</i>|
             </div>
-            <p>
+            <p data-i18n-html="sec3.p5">
               Si Alt<sub>culm</sub> ≤ 0°, la fuente nunca aparece sobre el horizonte desde la latitud <i>φ</i> del sitio.
             </p>
           </div>
 
           <div>
-            <h3>Temperatura de antena y ruido radiométrico</h3>
-            <p>
+            <h3 data-i18n="sec3.sub3">Temperatura de antena y ruido radiométrico</h3>
+            <p data-i18n-html="sec3.p6">
               En régimen de Rayleigh-Jeans (<i>hν</i> ≪ <i>k<sub>B</sub>T</i>), la potencia recibida en un ancho de banda Δ<i>ν</i> es proporcional a la temperatura de antena <i>T<sub>A</sub></i>:
             </p>
-            <div class="formula">
+            <div class="formula" data-i18n-html="sec3.fTa">
               <i>T<sub>A</sub></i>(<i>t</i>) = <i>T</i><sub>sys</sub> + Δ<i>T</i><sub>deriva</sub>(<i>t</i>) + <i>T</i><sub>src</sub> · <i>P<sub>n</sub></i>(<i>θ</i>(<i>t</i>))
             </div>
-            <p>
+            <p data-i18n-html="sec3.p7">
               La sensibilidad radiométrica para un tiempo de integración <i>τ</i> queda acotada por la ecuación del radiómetro:
             </p>
-            <div class="formula">
+            <div class="formula" data-i18n-html="sec3.fRad">
               Δ<i>T</i><sub>mín</sub> =
               <span class="frac"><span class="num-part"><i>T</i><sub>sys</sub></span><span class="den-part">√(Δ<i>ν</i> · <i>τ</i>)</span></span>
             </div>
 
-            <h3>Patrones de haz y residuos de apuntamiento</h3>
-            <p>
+            <h3 data-i18n="sec3.sub4">Patrones de haz y residuos de apuntamiento</h3>
+            <p data-i18n-html="sec3.p8">
               El modelo gaussiano usa <i>σ</i> = FWHM / (2√(2 ln 2)) ≈ FWHM / 2.35482. Para una apertura circular iluminada uniformemente, el patrón de Fraunhofer sigue el disco de Airy:
             </p>
             <div class="formula">
               <i>P<sub>n</sub></i>(<i>θ</i>) = [ 2 <i>J</i><sub>1</sub>(<i>u</i>) / <i>u</i> ]<sup>2</sup>, &nbsp; <i>u</i> ≈ 3.2327 · (<i>θ</i> / FWHM)
             </div>
-            <p>
+            <p data-i18n-html="sec3.p9">
               La diferencia entre el centro ajustado <i>t</i><sub>obs</sub> y la efeméride esperada <i>t</i><sub>teór</sub> cuantifica el error de apuntamiento: Δ<i>t</i> = <i>t</i><sub>obs</sub> − <i>t</i><sub>teór</sub> y Δ<i>θ</i> = Δ<i>t</i> · <i>ω</i><sub>⊕</sub> · cos(<i>δ</i>).
             </p>
-            <p>
+            <p data-i18n-html="sec3.p10">
               <strong>Nota sobre precisión de efemérides:</strong> esta página calcula GMST/LMST medio (formulación IAU 1982) sobre posiciones J2000 para exploración rápida en navegador. Para reducción astronómica rigurosa (tiempo sidéreo aparente GAST/LAST, precesión/nutación <code>TETE</code>, efemérides solares y geometrías <code>FixedAltAz</code> / <code>FixedEquatorial</code> con soporte offline IERS), utilizá el paquete Python <code>driftscan</code> basado en Astropy.
             </p>
           </div>
@@ -349,19 +358,19 @@
       <!-- 4. PAQUETE PYTHON Y LÍNEA DE COMANDOS                        -->
       <!-- ============================================================ -->
       <section id="cli" class="doc-section">
-        <h2>4. Paquete Python y línea de comandos</h2>
-        <p class="section-lead">
+        <h2 data-i18n="sec4.title">4. Paquete Python y línea de comandos</h2>
+        <p class="section-lead" data-i18n-html="sec4.lead">
           El núcleo completo de <code>driftscan</code> corre localmente en Python (≥ 3.10) sobre Astropy, NumPy y SciPy, con soporte offline para tablas IERS cacheadas, CLI en Typer y GUI de escritorio opcional en PySide6 + pyqtgraph.
         </p>
 
-        <h3>Instalación local</h3>
-        <pre><code>git clone https://github.com/lorenhey/driftscan.git
+        <h3 data-i18n="sec4.installTitle">Instalación local</h3>
+        <pre><code data-i18n="sec4.installCode">git clone https://github.com/lorenhey/driftscan.git
 cd driftscan
 uv sync --extra dev          # o: pip install -e ".[dev]"
 uv sync --extra gui          # opcional: interfaz de escritorio Qt</code></pre>
 
-        <h3>Comandos disponibles en la CLI</h3>
-        <pre><code># Planificar próximo tránsito en meridiano para Cas A
+        <h3 data-i18n="sec4.cliTitle">Comandos disponibles en la CLI</h3>
+        <pre><code data-i18n="sec4.cliCode"># Planificar próximo tránsito en meridiano para Cas A
 driftscan plan "Cas A" --lat 34.07 --lon -107.61 --alt 65.27
 
 # Generar un drift scan sintético y recuperar amplitud, centro y FWHM
@@ -370,7 +379,7 @@ driftscan demo
 # Abrir la interfaz de escritorio PySide6 / pyqtgraph
 driftscan gui</code></pre>
 
-        <h3>Uso como biblioteca Python</h3>
+        <h3 data-i18n="sec4.apiTitle">Uso como biblioteca Python</h3>
         <pre><code>from astropy.coordinates import EarthLocation
 from astropy.time import Time
 import astropy.units as u
@@ -381,7 +390,7 @@ geom = MeridianTransit(alt=14.40, az=0.0)
 planner = TransitPlanner(site, geom)
 
 target = default_catalog.get("Cyg A")
-res = planner.closest_approach(target, (Time("2026-09-14T00:00:00"), Time("2026-09-15T00:00:00")))
+res = planner.closest_approach(target, (Time("2023-09-14T00:00:00"), Time("2023-09-15T00:00:00")))
 print(res["time_utc"].isot, res["min_separation_deg"])</code></pre>
       </section>
 
@@ -389,12 +398,12 @@ print(res["time_utc"].isot, res["min_separation_deg"])</code></pre>
   </div>
 
   <footer id="licencia" class="site-footer">
-    <p>
+    <p data-i18n-html="footer.p1">
       <strong>Dominio público — CC0 1.0 Universal:</strong> toda la obra original de este repositorio (código Python y JavaScript, estilos, documentación y vistas web) se dedica al dominio público bajo
       <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal</a>
       (ver texto legal íntegro en <a href="https://github.com/lorenhey/driftscan/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>).
     </p>
-    <p>
+    <p data-i18n-html="footer.p2">
       Las dependencias externas instaladas por gestor de paquetes (Astropy, NumPy, SciPy, Typer, Rich, PySide6, pyqtgraph, pytest) conservan sus respectivas licencias originales.
       Repositorio: <a href="https://github.com/lorenhey/driftscan" target="_blank" rel="noopener noreferrer">github.com/lorenhey/driftscan</a> (@lorenhey).
     </p>
@@ -403,6 +412,7 @@ print(res["time_utc"].isot, res["min_separation_deg"])</code></pre>
   <script src="js/drift-engine.js"></script>
   <script src="js/drift-catalog.js"></script>
   <script src="js/drift-plotter.js"></script>
+  <script src="js/drift-i18n.js"></script>
   <script src="js/drift-app.js"></script>
 </body>
 </html>

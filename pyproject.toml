@@ -1,7 +1,7 @@
 [project]
 name = "driftscan"
-version = "2.0.0"
-description = "A scientific radio astronomy workbench for planning and analyzing drift-scan observations, sidereal coordinate transformations, and beam-crossing profiles."
+version = "0.8.0"
+description = "Biblioteca Python y CLI para planificar y analizar observaciones de radioastronomía en drift scan / Python library and CLI for planning and analyzing radio astronomy drift-scan observations."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"

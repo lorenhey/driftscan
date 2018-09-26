@@ -1,11 +1,14 @@
 /**
- * DriftScan — Controlador de interfaz web.
+ * DriftScan — Controlador de interfaz web / Web interface controller.
  * Coordina simulador de tránsitos, visualizador dual SVG, ajuste de línea base/gaussiana,
- * carga/exportación CSV y selección desde catálogo.
+ * carga/exportación CSV, selección desde catálogo y cambio de idioma ES / EN offline.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+  const I18N = typeof DriftI18n !== 'undefined' ? DriftI18n : { es: {}, en: {} };
+
   const appState = {
+    lang: document.documentElement.dataset.lang === 'en' ? 'en' : 'es',
     currentSite: DriftCatalog.OBSERVATORIES[0],
     currentTarget: DriftCatalog.TARGETS[0],
     beamFwhmDeg: 2.4,
@@ -19,8 +22,19 @@ document.addEventListener('DOMContentLoaded', () => {
     baseline: null,
     baselineInfo: null,
     fitResult: null,
-    roi: null
+    roi: null,
+    lastNotice: null,
+    lastFitNote: null
   };
+
+  function t(key) {
+    const dict = I18N[appState.lang] || I18N.es;
+    return dict[key] !== undefined ? dict[key] : I18N.es[key];
+  }
+
+  function loc(item, field) {
+    return DriftCatalog.localize(item, field, appState.lang);
+  }
 
   // Controles principales
   const benchmarkSelect = document.getElementById('benchmark-select');
@@ -64,38 +78,49 @@ document.addEventListener('DOMContentLoaded', () => {
   const fileInput = document.getElementById('drift-file-input');
 
   function populateSelects() {
+    const prevSite = siteSelect.value || appState.currentSite.id;
+    const prevTarget = targetSelect.value || appState.currentTarget.id;
+    const prevBench = benchmarkSelect.value || 'bench_cyg_iar';
+
+    siteSelect.innerHTML = '';
     DriftCatalog.OBSERVATORIES.forEach(s => {
       const opt = document.createElement('option');
       opt.value = s.id;
-      opt.textContent = `${s.name} (${s.lat >= 0 ? '+' : ''}${s.lat.toFixed(2)}°, ${s.lon >= 0 ? '+' : ''}${s.lon.toFixed(2)}°)`;
+      opt.textContent = `${loc(s, 'name')} (${s.lat >= 0 ? '+' : ''}${s.lat.toFixed(2)}°, ${s.lon >= 0 ? '+' : ''}${s.lon.toFixed(2)}°)`;
       siteSelect.appendChild(opt);
     });
 
-    DriftCatalog.TARGETS.forEach(t => {
+    targetSelect.innerHTML = '';
+    DriftCatalog.TARGETS.forEach(tg => {
       const opt = document.createElement('option');
-      opt.value = t.id;
-      opt.textContent = `${t.name} [δ ${t.dec >= 0 ? '+' : ''}${t.dec.toFixed(1)}°]`;
+      opt.value = tg.id;
+      opt.textContent = `${loc(tg, 'name')} [δ ${tg.dec >= 0 ? '+' : ''}${tg.dec.toFixed(1)}°]`;
       targetSelect.appendChild(opt);
     });
 
+    benchmarkSelect.innerHTML = '';
     DriftCatalog.BENCHMARKS.forEach(b => {
       const opt = document.createElement('option');
       opt.value = b.id;
-      opt.textContent = b.name;
+      opt.textContent = loc(b, 'name');
       benchmarkSelect.appendChild(opt);
     });
+
+    siteSelect.value = prevSite;
+    targetSelect.value = prevTarget;
+    benchmarkSelect.value = prevBench;
   }
 
   function populateCatalogTables() {
     if (catalogTargetsBody) {
-      catalogTargetsBody.innerHTML = DriftCatalog.TARGETS.map(t => `
+      catalogTargetsBody.innerHTML = DriftCatalog.TARGETS.map(tg => `
         <tr>
-          <td><strong>${t.name}</strong><div class="cell-sub">${t.notes}</div></td>
-          <td>${t.type}</td>
-          <td class="num">${DriftCatalog.formatRA(t.ra)}<div class="cell-sub">${t.ra.toFixed(3)}°</div></td>
-          <td class="num">${DriftCatalog.formatDec(t.dec)}<div class="cell-sub">${t.dec >= 0 ? '+' : ''}${t.dec.toFixed(3)}°</div></td>
-          <td class="num">${t.flux1420}</td>
-          <td class="action-col"><button type="button" class="btn-small" data-select-target="${t.id}">Cargar</button></td>
+          <td><strong>${loc(tg, 'name')}</strong><div class="cell-sub">${loc(tg, 'notes')}</div></td>
+          <td>${loc(tg, 'type')}</td>
+          <td class="num">${DriftCatalog.formatRA(tg.ra)}<div class="cell-sub">${tg.ra.toFixed(3)}°</div></td>
+          <td class="num">${DriftCatalog.formatDec(tg.dec)}<div class="cell-sub">${tg.dec >= 0 ? '+' : ''}${tg.dec.toFixed(3)}°</div></td>
+          <td class="num">${loc(tg, 'flux1420')}</td>
+          <td class="action-col"><button type="button" class="btn-small" data-select-target="${tg.id}">${t('btnLoadTarget')}</button></td>
         </tr>
       `).join('');
 
@@ -117,12 +142,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (catalogSitesBody) {
       catalogSitesBody.innerHTML = DriftCatalog.OBSERVATORIES.map(s => `
         <tr>
-          <td><strong>${s.name}</strong><div class="cell-sub">${s.locationStr}</div></td>
+          <td><strong>${loc(s, 'name')}</strong><div class="cell-sub">${loc(s, 'locationStr')}</div></td>
           <td class="num">${s.lat >= 0 ? '+' : ''}${s.lat.toFixed(3)}°</td>
           <td class="num">${s.lon >= 0 ? '+' : ''}${s.lon.toFixed(3)}°</td>
           <td class="num">${s.elevationM} m</td>
           <td class="num">${s.dishDiameterM.toFixed(0)} m</td>
-          <td class="action-col"><button type="button" class="btn-small" data-select-site="${s.id}">Usar sitio</button></td>
+          <td class="action-col"><button type="button" class="btn-small" data-select-site="${s.id}">${t('btnUseSite')}</button></td>
         </tr>
       `).join('');
 
@@ -155,17 +180,58 @@ document.addEventListener('DOMContentLoaded', () => {
     inputDuration.value = appState.durationMin;
   }
 
-  function setStatusNotice(message, isWarning = false) {
+  function renderStatusNotice() {
     if (!statusNotice) return;
-    if (!message) {
+    const n = appState.lastNotice;
+    if (!n) {
       statusNotice.hidden = true;
       statusNotice.textContent = '';
       statusNotice.className = 'status-notice';
       return;
     }
-    statusNotice.hidden = false;
+    let message = '';
+    if (n.type === 'belowHorizon') {
+      message = t('noticeBelowHorizon')(loc(n.target, 'shortName'), DriftCatalog.formatDec(n.target.dec), n.alt.toFixed(1), loc(n.site, 'shortName'), n.site.lat.toFixed(2));
+    } else if (n.type === 'offset') {
+      message = t('noticeOffset')(`${n.elevOffsetDeg >= 0 ? '+' : ''}${n.elevOffsetDeg.toFixed(1)}`, n.minSeparationDeg.toFixed(2), n.peakAtten.toFixed(1));
+    } else if (n.type === 'csvError') {
+      message = t('noticeCsvError');
+    } else if (n.type === 'csvLoaded') {
+      message = t('noticeCsvLoaded')(n.fileName, n.count);
+    } else if (n.type === 'fitBelowHorizon') {
+      message = t('noticeFitBelowHorizon');
+    }
+    statusNotice.hidden = !message;
     statusNotice.textContent = message;
-    statusNotice.className = isWarning ? 'status-notice status-warn' : 'status-notice';
+    statusNotice.className = n.isWarning ? 'status-notice status-warn' : 'status-notice';
+  }
+
+  function setStatusNotice(noticeObj) {
+    appState.lastNotice = noticeObj;
+    renderStatusNotice();
+  }
+
+  function renderFitSummaryNote() {
+    if (!fitSummaryNote) return;
+    const fn = appState.lastFitNote;
+    if (!fn) {
+      fitSummaryNote.textContent = '';
+      return;
+    }
+    if (fn.type === 'baseDone') {
+      fitSummaryNote.textContent = t('fitBaseDone')(fn.order, fn.used, fn.masked);
+    } else if (fn.type === 'baseCleared') {
+      fitSummaryNote.textContent = t('fitBaseCleared');
+    } else if (fn.type === 'gaussInsufficient') {
+      fitSummaryNote.textContent = t('fitGaussInsufficient');
+    } else if (fn.type === 'gaussDone') {
+      fitSummaryNote.textContent = t('fitGaussDone')(fn.iterations, (fn.rSquared * 100).toFixed(2), fn.rmsResidual.toFixed(3));
+    }
+  }
+
+  function setFitSummaryNote(noteObj) {
+    appState.lastFitNote = noteObj;
+    renderFitSummaryNote();
   }
 
   function updateAxisOptionsAvailability(hasGeometry) {
@@ -201,40 +267,40 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateSidebarMeta(obs) {
-    if (!obsMetaList) return;
+    if (!obsMetaList || !obs) return;
     if (!obs.hasCelestialGeometry) {
       obsMetaList.innerHTML = `
-        <dt>Origen</dt><dd>${obs.target.name}</dd>
-        <dt>Sitio</dt><dd>DESCONOCIDO</dd>
-        <dt>Geometría</dt><dd>DESCONOCIDA (CSV externo)</dd>
-        <dt>Muestras</dt><dd class="num">${obs.antennaTempK.length}</dd>
-        <dt>Rango eje X</dt><dd class="num">${obs.elapsedSeconds[0].toFixed(2)} – ${obs.elapsedSeconds[obs.elapsedSeconds.length - 1].toFixed(2)}</dd>
+        <dt>${t('metaOrigin')}</dt><dd>${obs.target.name}</dd>
+        <dt>${t('metaSite')}</dt><dd>${t('metaUnknown')}</dd>
+        <dt>${t('metaGeometry')}</dt><dd>${t('metaGeomUnknown')}</dd>
+        <dt>${t('metaSamples')}</dt><dd class="num">${obs.antennaTempK.length}</dd>
+        <dt>${t('metaXRange')}</dt><dd class="num">${obs.elapsedSeconds[0].toFixed(2)} – ${obs.elapsedSeconds[obs.elapsedSeconds.length - 1].toFixed(2)}</dd>
       `;
       return;
     }
 
-    const dirLabel = obs.pointing.az === 0 ? 'Norte (Az 0°)' : 'Sur (Az 180°)';
+    const dirLabel = obs.pointing.az === 0 ? t('metaDirNorth') : t('metaDirSouth');
     const utcStr = obs.transitDate.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
     const lmstStr = DriftCatalog.formatHoursHMS(obs.target.ra / 15.0);
 
     obsMetaList.innerHTML = `
-      <dt>Observatorio</dt>
-      <dd>${obs.site.shortName}<br><span class="meta-sub">${obs.site.lat >= 0 ? '+' : ''}${obs.site.lat.toFixed(3)}°, ${obs.site.lon >= 0 ? '+' : ''}${obs.site.lon.toFixed(3)}°</span></dd>
-      <dt>Fuente</dt>
-      <dd>${obs.target.shortName}<br><span class="meta-sub">α ${DriftCatalog.formatRA(obs.target.ra)}<br>δ ${DriftCatalog.formatDec(obs.target.dec)}</span></dd>
-      <dt>Culminación</dt>
-      <dd class="num">${obs.culmination.alt.toFixed(2)}° ${obs.isVisible ? '' : '(bajo horizonte)'}</dd>
-      <dt>Apuntamiento fijo</dt>
+      <dt>${t('metaObs')}</dt>
+      <dd>${loc(obs.site, 'shortName')}<br><span class="meta-sub">${obs.site.lat >= 0 ? '+' : ''}${obs.site.lat.toFixed(3)}°, ${obs.site.lon >= 0 ? '+' : ''}${obs.site.lon.toFixed(3)}°</span></dd>
+      <dt>${t('metaSource')}</dt>
+      <dd>${loc(obs.target, 'shortName')}<br><span class="meta-sub">α ${DriftCatalog.formatRA(obs.target.ra)}<br>δ ${DriftCatalog.formatDec(obs.target.dec)}</span></dd>
+      <dt>${t('metaCulm')}</dt>
+      <dd class="num">${obs.culmination.alt.toFixed(2)}° ${obs.isVisible ? '' : t('metaBelowHorizon')}</dd>
+      <dt>${t('metaPointing')}</dt>
       <dd class="num">Alt ${obs.pointing.alt.toFixed(2)}°, ${dirLabel}</dd>
-      <dt>Tránsito esperado</dt>
+      <dt>${t('metaTransit')}</dt>
       <dd class="num">${utcStr}</dd>
-      <dt>LMST de cruce</dt>
+      <dt>${t('metaLmst')}</dt>
       <dd class="num">${lmstStr}</dd>
-      <dt>Tasa celeste</dt>
+      <dt>${t('metaSkyRate')}</dt>
       <dd class="num">${(obs.skyRateDegPerMin).toFixed(4)}°/min</dd>
-      <dt>Cruce FWHM / Ventana</dt>
-      <dd class="num">${obs.transitDurationMin !== null ? obs.transitDurationMin.toFixed(1) + ' min' : 'N/D'} / ${obs.suggestedWindowMin !== null ? obs.suggestedWindowMin.toFixed(0) + ' min' : 'N/D'}</dd>
-      <dt>Muestras</dt>
+      <dt>${t('metaFwhmWin')}</dt>
+      <dd class="num">${obs.transitDurationMin !== null ? obs.transitDurationMin.toFixed(1) + ' min' : t('na')} / ${obs.suggestedWindowMin !== null ? obs.suggestedWindowMin.toFixed(0) + ' min' : t('na')}</dd>
+      <dt>${t('metaSamples')}</dt>
       <dd class="num">${obs.antennaTempK.length} (Δt = ${obs.cadenceSec.toFixed(1)} s)</dd>
     `;
   }
@@ -242,12 +308,12 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateRoiIndicator() {
     if (!roiIndicator) return;
     if (!appState.roi) {
-      roiIndicator.textContent = 'Sin ROI manual (baseline en extremos 18 % / 18 %; ajuste gaussiano en todo el intervalo).';
+      roiIndicator.textContent = t('roiNone');
     } else {
       const unit = getAxisUnit();
       const lo = Math.min(appState.roi[0], appState.roi[1]);
       const hi = Math.max(appState.roi[0], appState.roi[1]);
-      roiIndicator.textContent = `ROI activa: [${lo.toFixed(2)}${unit}, ${hi.toFixed(2)}${unit}] — usada como máscara de línea base y dominio de ajuste gaussiano.`;
+      roiIndicator.textContent = t('roiActive')(lo.toFixed(2), hi.toFixed(2), unit);
     }
   }
 
@@ -278,23 +344,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const signalUnit = obs.hasCelestialGeometry ? ' K' : '';
     const rows = [
-      ['Temperatura / señal pico observada (T<sub>A,máx</sub>)', `${peakTa.toFixed(2)}${signalUnit}`],
-      [appState.baseline ? 'Línea base ajustada en el pico' : 'Referencia de fondo (sin ajuste de baseline)', `${baseVal.toFixed(2)}${signalUnit}`],
-      ['Exceso neto sobre fondo (T<sub>src,obs</sub>)', `${netPeak >= 0 ? '+' : ''}${netPeak.toFixed(2)}${signalUnit}`],
-      ['Posición del pico en el eje activo', `${peakX.toFixed(3)}${unit}`],
-      ['Ancho empírico a mitad de altura (HPBW)', `${empiricalFwhm.toFixed(3)}${unit}`]
+      [t('rowPeak'), `${peakTa.toFixed(2)}${signalUnit}`],
+      [appState.baseline ? t('rowBaseFit') : t('rowBaseRef'), `${baseVal.toFixed(2)}${signalUnit}`],
+      [t('rowNet'), `${netPeak >= 0 ? '+' : ''}${netPeak.toFixed(2)}${signalUnit}`],
+      [t('rowPeakPos'), `${peakX.toFixed(3)}${unit}`],
+      [t('rowEmpFwhm'), `${empiricalFwhm.toFixed(3)}${unit}`]
     ];
 
     if (obs.hasCelestialGeometry) {
-      rows.push(['Separación angular mínima (geometría fija)', `${obs.minSeparationDeg.toFixed(3)}°`]);
+      rows.push([t('rowMinSep'), `${obs.minSeparationDeg.toFixed(3)}°`]);
     }
 
     if (appState.fitResult) {
       const f = appState.fitResult;
-      rows.push(['Ajuste LM — Amplitud gaussiana (A)', `${f.amplitude.toFixed(2)}${signalUnit}`]);
-      rows.push(['Ajuste LM — Centro (μ)', `${f.center.toFixed(3)}${unit}`]);
-      rows.push(['Ajuste LM — Dispersión (σ)', `${f.sigma.toFixed(3)}${unit}`]);
-      rows.push(['Ajuste LM — FWHM en eje activo', `${f.fwhm.toFixed(3)}${unit}`]);
+      rows.push([t('rowFitAmp'), `${f.amplitude.toFixed(2)}${signalUnit}`]);
+      rows.push([t('rowFitMu'), `${f.center.toFixed(3)}${unit}`]);
+      rows.push([t('rowFitSig'), `${f.sigma.toFixed(3)}${unit}`]);
+      rows.push([t('rowFitFwhm'), `${f.fwhm.toFixed(3)}${unit}`]);
 
       // Conversión angular explícita y rigurosa (solo cuando el eje y la geometría lo permiten)
       if (obs.hasCelestialGeometry && appState.currentAxis !== 'sep') {
@@ -318,8 +384,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (fwhmAngularDeg !== null) {
-          const noteOff = Math.abs(obs.elevOffsetDeg) > 1e-3 ? ' (cuerda desplazada)' : '';
-          rows.push(['FWHM angular proyectado (ω<sub>⊕</sub> cos δ)', `${fwhmAngularDeg.toFixed(3)}°${noteOff}`]);
+          const noteOff = Math.abs(obs.elevOffsetDeg) > 1e-3 ? t('rowChordNote') : '';
+          rows.push([t('rowProjFwhm'), `${fwhmAngularDeg.toFixed(3)}°${noteOff}`]);
         }
 
         if (expectedCenter !== null) {
@@ -333,15 +399,15 @@ document.addEventListener('DOMContentLoaded', () => {
           if (deltaSec !== null) {
             const deltaArcsec = deltaSec * obs.skyRateDegPerSec * 3600.0;
             rows.push([
-              'Residuo de apuntamiento (Δt / Δθ)',
+              t('rowPointRes'),
               `${deltaSec >= 0 ? '+' : ''}${deltaSec.toFixed(2)} s (${deltaArcsec >= 0 ? '+' : ''}${deltaArcsec.toFixed(1)}″)`
             ]);
           }
         }
       }
 
-      rows.push(['RMS de residuos del ajuste', `${f.rmsResidual.toFixed(3)}${signalUnit}`]);
-      rows.push(['Coeficiente de determinación (R²)', `${(f.rSquared * 100).toFixed(2)} % (${f.iterations} iter.)`]);
+      rows.push([t('rowRms'), `${f.rmsResidual.toFixed(3)}${signalUnit}`]);
+      rows.push([t('rowR2'), `${(f.rSquared * 100).toFixed(2)} % (${f.iterations} iter.)`]);
     }
 
     measurementsTable.innerHTML = rows.map(([label, val]) => `
@@ -394,21 +460,15 @@ document.addEventListener('DOMContentLoaded', () => {
     updateSidebarMeta(obs);
     updateRoiIndicator();
     updateMeasurements();
-    if (fitSummaryNote) fitSummaryNote.textContent = '';
+    setFitSummaryNote(null);
 
     if (!obs.isVisible) {
-      setStatusNotice(
-        `Aviso geométrico: ${obs.target.shortName} (δ = ${DriftCatalog.formatDec(obs.target.dec)}) culmina a ${obs.culmination.alt.toFixed(1)}° desde ${obs.site.shortName} (latitud ${obs.site.lat.toFixed(2)}°). La fuente permanece bajo el horizonte y solo se registra ruido térmico de sistema.`,
-        true
-      );
+      setStatusNotice({ type: 'belowHorizon', isWarning: true, target: obs.target, site: obs.site, alt: obs.culmination.alt });
     } else if (Math.abs(obs.elevOffsetDeg) > 1e-3) {
       const peakAtten = DriftEngine.beamPattern(obs.minSeparationDeg, obs.beamFwhmDeg, obs.beamModel) * 100.0;
-      setStatusNotice(
-        `Tránsito desplazado: ΔAlt = ${obs.elevOffsetDeg >= 0 ? '+' : ''}${obs.elevOffsetDeg.toFixed(1)}° respecto a la culminación. La separación mínima es ${obs.minSeparationDeg.toFixed(2)}°, atenuando la ganancia pico al ${peakAtten.toFixed(1)} % del máximo en eje.`,
-        false
-      );
+      setStatusNotice({ type: 'offset', isWarning: false, elevOffsetDeg: obs.elevOffsetDeg, minSeparationDeg: obs.minSeparationDeg, peakAtten });
     } else {
-      setStatusNotice('', false);
+      setStatusNotice(null);
     }
   }
 
@@ -445,7 +505,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (xs.length < 10) {
-        setStatusNotice('No se pudieron leer al menos 10 pares numéricos válidos (tiempo/eje, señal) del archivo seleccionado.', true);
+        setStatusNotice({ type: 'csvError', isWarning: true });
         return;
       }
 
@@ -494,15 +554,73 @@ document.addEventListener('DOMContentLoaded', () => {
       updateSidebarMeta(customObs);
       updateRoiIndicator();
       updateMeasurements();
-      if (fitSummaryNote) fitSummaryNote.textContent = '';
+      setFitSummaryNote(null);
 
-      setStatusNotice(
-        `Archivo "${file.name}" cargado (${xs.length} muestras). Como el archivo no declara sitio ni orientación de antena, los ejes celestes (LMST, HA, θ) permanecen deshabilitados para no fabricar coordenadas.`,
-        false
-      );
+      setStatusNotice({ type: 'csvLoaded', isWarning: false, fileName: file.name, count: xs.length });
     };
     reader.readAsText(file);
   }
+
+  // Idioma: ES (default) / EN
+  const LANG_STORAGE_KEY = 'driftscan-lang';
+  const langButtons = document.querySelectorAll('[data-lang-choice]');
+
+  function applyLanguage(lang, persist = true) {
+    const validLang = lang === 'en' ? 'en' : 'es';
+    appState.lang = validLang;
+    document.documentElement.lang = validLang;
+    document.documentElement.dataset.lang = validLang;
+    document.title = t('pageTitle');
+
+    langButtons.forEach(btn => {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-lang-choice') === validLang ? 'true' : 'false');
+    });
+
+    if (persist) {
+      try {
+        localStorage.setItem(LANG_STORAGE_KEY, validLang);
+      } catch (e) {}
+    }
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      const val = t(key);
+      if (typeof val === 'string') el.textContent = val;
+    });
+
+    document.querySelectorAll('[data-i18n-html]').forEach(el => {
+      const key = el.getAttribute('data-i18n-html');
+      const val = t(key);
+      if (typeof val === 'string') el.innerHTML = val;
+    });
+
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+      const key = el.getAttribute('data-i18n-aria');
+      const val = t(key);
+      if (typeof val === 'string') el.setAttribute('aria-label', val);
+    });
+
+    populateSelects();
+    populateCatalogTables();
+
+    if (typeof DriftPlotter !== 'undefined' && typeof DriftPlotter.setLang === 'function') {
+      DriftPlotter.setLang(validLang);
+    }
+
+    if (appState.currentObservation) {
+      updateSidebarMeta(appState.currentObservation);
+      updateRoiIndicator();
+      updateMeasurements();
+    }
+    renderStatusNotice();
+    renderFitSummaryNote();
+  }
+
+  langButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyLanguage(btn.getAttribute('data-lang-choice'), true);
+    });
+  });
 
   // Tema: Sistema (default) / Oscuro / Claro
   const THEME_STORAGE_KEY = 'driftscan-theme';
@@ -556,15 +674,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Inicialización
-  populateSelects();
-  populateCatalogTables();
-
   DriftPlotter.init(mainPlotContainer, skyPlotContainer, (minX, maxX) => {
     appState.roi = [minX, maxX];
     updateRoiIndicator();
     updateMeasurements();
   });
 
+  applyLanguage(appState.lang, false);
   applyThemePreference(document.documentElement.dataset.themePref || 'system', false);
 
   // Eventos de parámetros
@@ -594,7 +710,7 @@ document.addEventListener('DOMContentLoaded', () => {
     DriftPlotter.setAxis(appState.currentAxis);
     updateRoiIndicator();
     updateMeasurements();
-    if (fitSummaryNote) fitSummaryNote.textContent = '';
+    setFitSummaryNote(null);
   });
 
   beamModelSelect.addEventListener('change', () => {
@@ -644,7 +760,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   btnExportCsv.addEventListener('click', () => {
     if (!appState.currentObservation) return;
-    const csv = DriftEngine.exportToCSV(appState.currentObservation, appState.baseline);
+    const csv = DriftEngine.exportToCSV(appState.currentObservation, appState.baseline, appState.lang);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -683,9 +799,7 @@ document.addEventListener('DOMContentLoaded', () => {
     appState.baselineInfo = fitRes;
     DriftPlotter.setBaseline(fitRes.baseline);
     updateMeasurements();
-    if (fitSummaryNote) {
-      fitSummaryNote.textContent = `Línea base de orden ${order} ajustada sobre ${fitRes.usedPoints} muestras (${fitRes.maskedPoints} enmascaradas).`;
-    }
+    setFitSummaryNote({ type: 'baseDone', order, used: fitRes.usedPoints, masked: fitRes.maskedPoints });
   });
 
   btnResetBaseline.addEventListener('click', () => {
@@ -693,7 +807,7 @@ document.addEventListener('DOMContentLoaded', () => {
     appState.baselineInfo = null;
     DriftPlotter.setBaseline(null);
     updateMeasurements();
-    if (fitSummaryNote) fitSummaryNote.textContent = 'Línea base eliminada.';
+    setFitSummaryNote({ type: 'baseCleared' });
   });
 
   // Ajuste gaussiano LM
@@ -701,7 +815,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const obs = appState.currentObservation;
     if (!obs) return;
     if (obs.hasCelestialGeometry && !obs.isVisible) {
-      setStatusNotice('No corresponde ajustar un perfil de tránsito: la fuente no supera el horizonte desde el observatorio elegido.', true);
+      setStatusNotice({ type: 'fitBelowHorizon', isWarning: true });
       return;
     }
 
@@ -712,18 +826,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const fit = DriftEngine.fitGaussianTransit(xArr, obs.antennaTempK, minX, maxX, baseInput);
     if (!fit) {
-      if (fitSummaryNote) {
-        fitSummaryNote.textContent = 'No hubo suficientes puntos (mínimo 5) en la región elegida para ajustar el perfil gaussiano.';
-      }
+      setFitSummaryNote({ type: 'gaussInsufficient' });
       return;
     }
 
     appState.fitResult = fit;
     DriftPlotter.setFit(fit);
     updateMeasurements();
-    if (fitSummaryNote) {
-      fitSummaryNote.textContent = `Levenberg-Marquardt convergió en ${fit.iterations} iteraciones (R² = ${(fit.rSquared * 100).toFixed(2)} %, RMS = ${fit.rmsResidual.toFixed(3)}).`;
-    }
+    setFitSummaryNote({ type: 'gaussDone', iterations: fit.iterations, rSquared: fit.rSquared, rmsResidual: fit.rmsResidual });
   });
 
   // Carga de archivos CSV/TXT

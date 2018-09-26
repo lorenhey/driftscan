@@ -19,7 +19,7 @@ def test_meridian_transit_ha():
     # Supongamos que la fuente cruza el meridiano. 
     # El HA debe ser 0.
     # LST = RA -> LST_deg = 350.85
-    t0 = Time("2026-09-14T00:00:00", scale='utc')
+    t0 = Time("2023-09-14T00:00:00", scale='utc')
     
     planner = TransitPlanner(location, MeridianTransit(alt=45.0, az=0.0))
     res = planner.closest_approach(target, (t0, t0 + 1*u.day))
@@ -48,7 +48,7 @@ def test_signed_offset_east_west():
     
     # Find transit time
     planner = TransitPlanner(location, geom)
-    res = planner.closest_approach(target, (Time("2026-01-01T00:00:00"), Time("2026-01-02T00:00:00")))
+    res = planner.closest_approach(target, (Time("2023-01-01T00:00:00"), Time("2023-01-02T00:00:00")))
     t_transit = res['time_utc']
     
     t_before = t_transit - 1*u.hour

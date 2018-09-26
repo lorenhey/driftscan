@@ -1,5 +1,5 @@
 """
-Manejo estricto del tiempo, UTC y Sidereal Time.
+Manejo estricto de tiempo UTC y tiempo sidéreo local / Strict UTC and local sidereal time handling.
 """
 
 from astropy.time import Time

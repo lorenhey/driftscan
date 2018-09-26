@@ -30,7 +30,7 @@ def test_will_it_cross():
     geom = MeridianTransit(alt=90.0, az=0.0)
     planner = TransitPlanner(location, geom)
     
-    t0 = Time("2026-06-01T00:00:00", scale='utc')
+    t0 = Time("2023-06-01T00:00:00", scale='utc')
     verdict = planner.will_it_cross(target, (t0, t0 + 1*u.day), beam_radius_deg=2.0)
     assert verdict in ["YES", "GRAZING"]
 
