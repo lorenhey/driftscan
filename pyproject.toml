@@ -1,26 +1,33 @@
 [project]
 name = "driftscan"
-version = "0.1.0"
-description = "Add your description here"
+version = "2.0.0"
+description = "A scientific radio astronomy workbench and interactive transit simulator for drift-scan observations, beam crossing analysis, and sidereal coordinate transformations."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.10"
 dependencies = [
-    "astropy>=8.0.1",
-    "numpy>=2.5.3",
-    "pyqtgraph>=0.14.0",
-    "pyside6>=6.11.2",
-    "rich>=15.0.0",
-    "scipy>=1.18.1",
-    "typer>=0.27.2",
+    "astropy>=6.0.0",
+    "numpy>=1.24.0",
+    "scipy>=1.10.0",
+    "rich>=13.0.0",
+    "typer>=0.9.0",
 ]
 
-[build-system]
-requires = ["uv_build>=0.12.10,<0.13.0"]
-build-backend = "uv_build"
-
-[dependency-groups]
+[project.optional-dependencies]
+gui = [
+    "pyside6>=6.5.0",
+    "pyqtgraph>=0.13.0",
+]
 dev = [
-    "pytest>=9.1.1",
+    "pytest>=8.0.0",
 ]
+
 [project.scripts]
 driftscan = "driftscan.cli.main:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
