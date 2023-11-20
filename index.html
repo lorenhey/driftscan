@@ -3,662 +3,389 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DriftScan — Simulador de Tránsito & Banco Metrológico de Radioastronomía</title>
-  <meta name="description" content="Simulador de observaciones de radioastronomía en tránsito (drift-scan), tiempo sidéreo local (LMST), patrones de haz de antena (Gaussiano y Airy) y ajuste de perfiles de potencia.">
-  
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- FontAwesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  
-  <!-- KaTeX for Scientific Math Formulas -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
-  
-  <!-- Custom CSS -->
+  <title>DriftScan — Planificación y análisis de observaciones en drift scan</title>
+  <meta name="description" content="Herramienta de radioastronomía para planificar y analizar observaciones en tránsito (drift scan): tiempo sidéreo local, geometría celeste, ajuste de línea base y perfil de haz.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23162a3e'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-dasharray='3 2'/%3E%3Cline x1='3' y1='16' x2='29' y2='16' stroke='%23e8a898' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23ffffff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
-  
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            space: '#030712',
-            card: '#0f172a',
-            borderSubtle: '#1e293b',
-          }
-        }
-      }
-    }
-  </script>
 </head>
-<body class="bg-space text-slate-200 antialiased selection:bg-cyan-500 selection:text-white">
+<body>
 
-  <!-- Header & Navigation -->
-  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap justify-between items-center gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500 to-sky-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 text-white font-bold text-xl">
-          <i class="fa-solid fa-satellite-dish"></i>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-              DriftScan
-              <span class="text-xs px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800 font-mono">v2.0.0</span>
-            </h1>
-          </div>
-          <p class="text-xs text-slate-400">El telescopio queda quieto. El cielo hace el barrido.</p>
-        </div>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <h1>DriftScan</h1><span class="brand-version">v2.0.0</span>
+        <p class="brand-tagline">El radiotelescopio permanece fijo; la rotación terrestre barre la fuente a través del haz.</p>
       </div>
-
-      <!-- Quick Links -->
-      <div class="flex items-center gap-3">
-        <a href="https://github.com/lorenhey/driftscan" target="_blank" rel="noopener noreferrer" 
-           class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition">
-          <i class="fa-brands fa-github text-sm"></i>
-          <span>GitHub</span>
-        </a>
-        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-950/60 hover:bg-cyan-900 border border-cyan-700 text-cyan-300 transition">
-          <i class="fa-solid fa-file-pdf"></i>
-          <span>Informe</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Navigation Tabs -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex border-t border-slate-800/60 text-xs font-medium">
-      <button class="nav-tab-btn active-tab py-2.5 px-4 flex items-center gap-2 transition" data-tab="visualizer">
-        <i class="fa-solid fa-chart-area"></i>
-        <span>Simulador & Visualizador de Tránsito</span>
-      </button>
-      <button class="nav-tab-btn inactive-tab py-2.5 px-4 flex items-center gap-2 transition" data-tab="catalog">
-        <i class="fa-solid fa-globe"></i>
-        <span>Observatorios & Radiofuentes</span>
-      </button>
-      <button class="nav-tab-btn inactive-tab py-2.5 px-4 flex items-center gap-2 transition" data-tab="cli">
-        <i class="fa-solid fa-terminal"></i>
-        <span>Consola CLI (driftscan)</span>
-      </button>
-      <button class="nav-tab-btn inactive-tab py-2.5 px-4 flex items-center gap-2 transition" data-tab="treatise">
-        <i class="fa-solid fa-book-open-reader"></i>
-        <span>Tratado de Drift-Scanning</span>
-      </button>
+      <nav class="header-links" aria-label="Enlaces principales">
+        <a href="https://github.com/lorenhey/driftscan" target="_blank" rel="noopener noreferrer">Repositorio GitHub</a>
+        <a href="#cli">Paquete Python / CLI</a>
+        <button type="button" id="btn-print">Imprimir hoja</button>
+      </nav>
     </div>
   </header>
 
-  <!-- Main Container -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <div class="page-layout">
 
-    <!-- ========================================== -->
-    <!-- TAB 1: SIMULADOR & ANÁLISIS DE TRÁNSITO -->
-    <!-- ========================================== -->
-    <section id="tab-visualizer" class="tab-content space-y-6">
-      
-      <!-- Top Controls Card -->
-      <div class="bg-card border border-slate-800 rounded-xl p-4 shadow-sm space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
-          
-          <!-- Benchmark Scenarios -->
-          <div class="space-y-1">
-            <label for="benchmark-select" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Escenario de Referencia
-            </label>
-            <select id="benchmark-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
-              <!-- Populated by JS -->
-            </select>
-          </div>
+    <!-- Índice lateral izquierdo y estado de la observación -->
+    <aside class="sidebar">
+      <div class="sidebar-sticky">
+        <p class="sidebar-nav-title">Contenido</p>
+        <ul class="sidebar-nav">
+          <li><a href="#observacion">1. Trazador y reducción</a></li>
+          <li><a href="#catalogo">2. Catálogo y estaciones</a></li>
+          <li><a href="#metodo">3. Fundamentos físicos</a></li>
+          <li><a href="#cli">4. CLI y API en Python</a></li>
+          <li><a href="#licencia">5. Dominio público (CC0)</a></li>
+        </ul>
 
-          <!-- Observatory Selection -->
-          <div class="space-y-1">
-            <label for="site-select" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Observatorio (Latitud / Longitud)
-            </label>
-            <select id="site-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
-              <!-- Populated by JS -->
-            </select>
-          </div>
-
-          <!-- Radio Target Selection -->
-          <div class="space-y-1">
-            <label for="target-select" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Radiofuente Astrofísica
-            </label>
-            <select id="target-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
-              <!-- Populated by JS -->
-            </select>
-          </div>
-
-          <!-- Horizontal Axis Selection -->
-          <div class="space-y-1">
-            <label for="axis-select" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Eje Horizontal de Representación
-            </label>
-            <select id="axis-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
-              <option value="elapsed" selected>Tiempo Transcurrido (s)</option>
-              <option value="lst">Tiempo Sidéreo Local LMST (horas)</option>
-              <option value="ha">Ángulo Horario HA (grados)</option>
-              <option value="offset">Separación Angular θ (grados)</option>
-            </select>
-          </div>
-
-        </div>
-
-        <!-- Secondary Parameters Grid -->
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-3 border-t border-slate-800/80 items-center text-xs">
-          <div>
-            <div class="flex justify-between items-center mb-1">
-              <span class="text-slate-400">Ancho FWHM Haz:</span>
-              <span id="label-fwhm-val" class="font-mono font-bold text-cyan-400">2.4°</span>
-            </div>
-            <input type="range" id="input-fwhm-deg" min="0.2" max="6.0" step="0.1" value="2.4" class="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded">
-          </div>
-
-          <div>
-            <div class="flex justify-between items-center mb-1">
-              <span class="text-slate-400">Fondo Tsys:</span>
-              <span id="label-tsys-val" class="font-mono font-bold text-slate-200">48 K</span>
-            </div>
-            <input type="range" id="input-tsys-k" min="20" max="150" step="1" value="48" class="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded">
-          </div>
-
-          <div>
-            <div class="flex justify-between items-center mb-1">
-              <span class="text-slate-400">Señal Tsrc:</span>
-              <span id="label-tsrc-val" class="font-mono font-bold text-emerald-400">24.5 K</span>
-            </div>
-            <input type="range" id="input-tsrc-k" min="2" max="100" step="0.5" value="24.5" class="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded">
-          </div>
-
-          <div>
-            <span class="text-slate-400 block mb-1">Patrón de Haz:</span>
-            <select id="beam-model-select" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200">
-              <option value="gaussian" selected>Gaussiano (FWHM)</option>
-              <option value="airy">Disco de Airy [2 J1(u)/u]²</option>
-            </select>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <button id="btn-simulate" class="flex-1 py-1.5 bg-cyan-900/80 hover:bg-cyan-800 border border-cyan-700 text-cyan-200 font-semibold rounded transition flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-play"></i>
-              <span>Simular</span>
-            </button>
-            <button id="btn-reset-zoom" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded transition" title="Restaurar zoom">
-              <i class="fa-solid fa-arrows-rotate"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Calculated Plan Summary Banner -->
-        <div id="plan-summary-banner" class="bg-slate-950/80 rounded-lg p-3 border border-slate-800/80">
-          <!-- Populated by JS -->
-        </div>
+        <p class="sidebar-meta-title">Observación activa</p>
+        <dl id="obs-meta-list" class="obs-meta">
+          <!-- Poblado por JS -->
+        </dl>
       </div>
+    </aside>
 
-      <!-- Dual Visualizer Display -->
-      <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        
-        <!-- Main Plotter (3 cols) -->
-        <div class="lg:col-span-3 bg-card border border-slate-800 rounded-xl p-4 shadow-xl space-y-3">
-          <div class="flex flex-wrap justify-between items-center text-xs text-slate-400 border-b border-slate-800 pb-2">
-            <div class="flex items-center gap-4">
-              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-cyan-400 inline-block"></span> Señal Observada (TA)</span>
-              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span> Ajuste Gaussiano</span>
-              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-rose-400 inline-block border-t border-dashed"></span> Línea Base</span>
+    <!-- Área de trabajo principal -->
+    <main class="content-area">
+
+      <!-- ============================================================ -->
+      <!-- 1. SIMULACIÓN, CARGA CSV Y REDUCCIÓN DE TRÁNSITO             -->
+      <!-- ============================================================ -->
+      <section id="observacion" class="doc-section">
+        <h2>1. Trazador de tránsito y reducción de perfil</h2>
+        <p class="section-lead">
+          Convertí una serie temporal potencia–tiempo en coordenadas sidéreas y angulares. Podés simular un tránsito de meridiano (centrado o desplazado en elevación) o cargar un archivo CSV propio para ajustar línea base y ancho de haz.
+        </p>
+
+        <fieldset class="control-box">
+          <legend>Configuración geométrica y radiométrica</legend>
+
+          <div class="form-grid-4">
+            <div class="field">
+              <label for="benchmark-select">Escenario de referencia</label>
+              <select id="benchmark-select"></select>
             </div>
-            <div class="text-[11px] text-slate-400">
-              <i class="fa-solid fa-mouse-pointer mr-1"></i> Arrastrá sobre la curva para seleccionar el intervalo de tránsito o baseline.
+            <div class="field">
+              <label for="site-select">Observatorio</label>
+              <select id="site-select"></select>
             </div>
-          </div>
-
-          <!-- Main SVG Canvas -->
-          <div id="main-plot-container" class="w-full"></div>
-        </div>
-
-        <!-- Sky Footprint View (1 col) -->
-        <div class="bg-card border border-slate-800 rounded-xl p-4 shadow-xl flex flex-col justify-between space-y-3">
-          <div>
-            <h3 class="text-xs font-bold text-white flex items-center gap-1.5 border-b border-slate-800 pb-2">
-              <i class="fa-solid fa-compass text-cyan-400"></i>
-              <span>Corte del Haz en el Cielo</span>
-            </h3>
-            <p class="text-[11px] text-slate-400 mt-1">
-              Trayectoria de deriva Este $\to$ Oeste respecto al centro del haz de la antena.
-            </p>
-          </div>
-
-          <!-- Secondary Sky SVG Canvas -->
-          <div id="sky-plot-container" class="w-full flex items-center justify-center"></div>
-
-          <div class="text-[10px] text-slate-400 bg-slate-900/60 p-2 rounded border border-slate-800">
-            <span class="text-emerald-400 font-bold">●</span> Centro de tránsito (HA = 0)<br>
-            <span class="text-cyan-400 font-bold">--</span> Contorno FWHM (-3 dB)
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Workbench Controls & Metrology Table Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-        <!-- Column 1: Metrological Operations -->
-        <div class="bg-card border border-slate-800 rounded-xl p-5 space-y-4">
-          <h2 class="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-2">
-            <i class="fa-solid fa-sliders text-cyan-400"></i>
-            <span>Operaciones & Calibración</span>
-          </h2>
-
-          <!-- Baseline Fitting -->
-          <div class="space-y-2">
-            <label class="block text-xs font-semibold text-slate-300">Ajuste de Línea Base / Fondo Térmico</label>
-            <div class="flex items-center gap-2">
-              <select id="baseline-poly-order" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200">
-                <option value="0">Constante (Orden 0)</option>
-                <option value="1" selected>Lineal (Orden 1)</option>
-                <option value="2">Cuadrático (Orden 2)</option>
+            <div class="field">
+              <label for="target-select">Radiofuente (J2000)</label>
+              <select id="target-select"></select>
+            </div>
+            <div class="field">
+              <label for="axis-select">Eje horizontal</label>
+              <select id="axis-select">
+                <option value="elapsed" selected>Tiempo transcurrido (s)</option>
+                <option value="lst">Tiempo sidéreo LMST (h)</option>
+                <option value="ha">Ángulo horario HA (°)</option>
+                <option value="offset">Desplazamiento E → O (°)</option>
+                <option value="sep">Separación angular θ (°)</option>
               </select>
-              <button id="btn-fit-baseline" class="flex-1 px-3 py-1.5 bg-cyan-900/60 hover:bg-cyan-800 border border-cyan-700 text-cyan-200 text-xs font-medium rounded-lg transition">
-                Ajustar Baseline
-              </button>
-              <button id="btn-reset-baseline" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400 text-xs rounded-lg transition" title="Quitar baseline">
-                <i class="fa-solid fa-trash-can"></i>
-              </button>
             </div>
-            <p class="text-[11px] text-slate-400 leading-tight">
-              Ajusta el fondo por mínimos cuadrados enmascarando el centro del tránsito.
+          </div>
+
+          <div class="form-grid-5">
+            <div class="field">
+              <label for="input-fwhm-deg"><span>Ancho de haz FWHM</span><span id="label-fwhm-val" class="field-val">2.4°</span></label>
+              <input type="range" id="input-fwhm-deg" min="0.2" max="6.0" step="0.1" value="2.4">
+            </div>
+            <div class="field">
+              <label for="input-elev-offset"><span>Offset elevación ΔAlt</span><span id="label-elev-offset-val" class="field-val">+0.0°</span></label>
+              <input type="range" id="input-elev-offset" min="-3.0" max="3.0" step="0.1" value="0.0">
+            </div>
+            <div class="field">
+              <label for="input-tsys-k"><span>Fondo T<sub>sys</sub></span><span id="label-tsys-val" class="field-val">48 K</span></label>
+              <input type="range" id="input-tsys-k" min="20" max="150" step="1" value="48">
+            </div>
+            <div class="field">
+              <label for="input-tsrc-k"><span>Fuente T<sub>src</sub></span><span id="label-tsrc-val" class="field-val">24.5 K</span></label>
+              <input type="range" id="input-tsrc-k" min="2" max="140" step="0.5" value="24.5">
+            </div>
+            <div class="field">
+              <label for="beam-model-select">Patrón de haz</label>
+              <select id="beam-model-select">
+                <option value="gaussian" selected>Gaussiano</option>
+                <option value="airy">Disco de Airy [2 J1(u)/u]²</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <label for="input-duration-min" style="font-size:12.5px; color: var(--ink-muted);">Duración (min):</label>
+            <input type="number" id="input-duration-min" min="5" max="240" step="5" value="45" style="width: 74px;">
+            <button type="button" id="btn-simulate" class="btn-primary">Simular tránsito</button>
+            <button type="button" id="btn-reset-zoom" class="btn">Limpiar ROI</button>
+            <button type="button" id="btn-export-csv" class="btn">Exportar CSV</button>
+            <span id="roi-indicator" class="roi-hint"></span>
+          </div>
+        </fieldset>
+
+        <div id="status-notice" class="status-notice" hidden></div>
+
+        <!-- Gráficos: curva de tránsito + proyección del haz -->
+        <div class="plots-grid">
+          <div class="plot-panel">
+            <div class="plot-header">
+              <span class="plot-title">Perfil de tránsito observado</span>
+              <div class="legend-inline">
+                <span class="legend-item"><span class="swatch"></span>Señal T<sub>A</sub></span>
+                <span class="legend-item"><span class="swatch swatch-base"></span>Línea base</span>
+                <span class="legend-item"><span class="swatch swatch-fit"></span>Ajuste gaussiano</span>
+              </div>
+            </div>
+            <div id="main-plot-container"></div>
+            <p class="plot-caption">
+              Mové el cursor sobre la curva para inspeccionar coordenadas en cada muestra. Arrastrá horizontalmente para fijar una región de interés (ROI) de enmascaramiento y ajuste.
             </p>
           </div>
 
-          <!-- Non-linear Gaussian Transit Fit -->
-          <div class="space-y-2 pt-2 border-t border-slate-800">
-            <label class="block text-xs font-semibold text-slate-300">Ajuste de Perfil de Haz (Levenberg-Marquardt)</label>
-            <button id="btn-fit-gaussian" class="w-full py-2 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-bold text-xs rounded-lg shadow transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-chart-line"></i>
-              <span>Ajustar Perfil Gaussiano</span>
-            </button>
-            <p class="text-[11px] text-slate-400 leading-tight">
-              Estima la temperatura pico de antena $T_{\text{peak}}$, el instante del tránsito $\mu$, el ancho a mitad de potencia HPBW y $R^2$.
+          <div class="plot-panel">
+            <div class="plot-header">
+              <span class="plot-title">Corte en el plano del haz</span>
+            </div>
+            <div id="sky-plot-container"></div>
+            <p class="plot-caption">
+              Círculo interior punteado: contorno FWHM (−3 dB). Círculo exterior: −10 dB. Trazo rojo: deriva real Este → Oeste de la fuente respecto al eje óptico.
             </p>
           </div>
-
-          <div id="fit-details-container" class="space-y-2">
-            <!-- Populated by JS -->
-          </div>
-
-          <!-- Custom Transit File Upload -->
-          <div class="pt-2 border-t border-slate-800 space-y-2">
-            <label class="block text-xs font-semibold text-slate-300">Cargar Datos de Radioastronomía (CSV / TXT)</label>
-            <div id="drift-drop-zone" class="border-2 border-dashed border-slate-700 hover:border-cyan-500 rounded-lg p-4 text-center cursor-pointer transition bg-slate-900/50">
-              <i class="fa-solid fa-cloud-arrow-up text-xl text-slate-500 mb-1"></i>
-              <p class="text-xs text-slate-300 font-medium">Hacé clic o arrastrá un archivo aquí</p>
-              <p class="text-[10px] text-slate-400">Columnas: Tiempo / Eje, Temperatura / Potencia</p>
-              <input type="file" id="drift-file-input" accept=".csv,.txt,.tsv,.dat" class="hidden">
-            </div>
-          </div>
         </div>
 
-        <!-- Columns 2 & 3: Metrology Table & Theoretical Kinematics -->
-        <div class="lg:col-span-2 bg-card border border-slate-800 rounded-xl p-5 space-y-4">
-          <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-            <h2 class="text-sm font-bold text-white flex items-center gap-2">
-              <i class="fa-solid fa-ruler-combined text-cyan-400"></i>
-              <span>Medidas Metrológicas de la Observación</span>
-            </h2>
-            <span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">Calibración de Antena</span>
-          </div>
+        <!-- Operaciones de reducción y tabla de resultados -->
+        <div class="workbench-lower">
+          <fieldset class="control-box">
+            <legend>Reducción y carga de archivo</legend>
 
-          <!-- Measurements Table -->
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead>
-                <tr class="border-b border-slate-800 text-slate-400">
-                  <th class="py-2 text-left font-semibold">Parámetro de Tránsito</th>
-                  <th class="py-2 text-right font-semibold">Valor & Unidades</th>
-                </tr>
-              </thead>
-              <tbody id="measurements-table-body" class="divide-y divide-slate-800/60">
-                <!-- Populated by JS -->
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Formulation Cards -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-slate-800 text-[11px] text-slate-400">
-            <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800 space-y-1">
-              <span class="font-bold text-slate-300">Tasa de Barrido Sidéreo:</span>
-              <p>$$\omega_{\text{sky}} = 15^\circ \cdot \cos(\delta)\text{ / hora} = 0.25 \cdot \cos(\delta)^\circ\text{ / min}$$</p>
-              <p class="text-[10px] text-slate-400">A mayor declinación $|\delta|$, el barrido aparente en el cielo es más lento.</p>
+            <div class="tool-group">
+              <h4>1. Sustracción de línea base</h4>
+              <div class="inline-controls">
+                <select id="baseline-poly-order" aria-label="Orden polinomial de línea base">
+                  <option value="0">Constante (orden 0)</option>
+                  <option value="1" selected>Lineal (orden 1)</option>
+                  <option value="2">Cuadrática (orden 2)</option>
+                </select>
+                <button type="button" id="btn-fit-baseline" class="btn">Ajustar</button>
+                <button type="button" id="btn-reset-baseline" class="btn">Quitar</button>
+              </div>
+              <p>Ajuste por mínimos cuadrados normalizado fuera de la ROI (o usando los extremos pre/post-tránsito 18 % / 18 % si no hay ROI).</p>
             </div>
-            <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800 space-y-1">
-              <span class="font-bold text-slate-300">Duración Temporal de Tránsito ($\Delta t$):</span>
-              <p>$$\Delta t_{\text{transit}} = \frac{\text{HPBW}}{\omega_{\text{sky}}} = \frac{\text{HPBW}}{15^\circ \cos\delta}\text{ horas}$$</p>
-              <p class="text-[10px] text-slate-400">Permite medir el ancho de haz angular $\text{HPBW}$ a partir del tiempo medido en segundos.</p>
+
+            <div class="tool-group">
+              <h4>2. Ajuste gaussiano (Levenberg-Marquardt)</h4>
+              <button type="button" id="btn-fit-gaussian" class="btn-primary" style="width:100%;">Ajustar perfil gaussiano</button>
+              <p>Estima T<sub>peak</sub>, centro μ, dispersión σ, FWHM y residuo de apuntamiento respecto a HA = 0.</p>
+              <div id="fit-summary-note" class="fit-note"></div>
             </div>
-          </div>
-        </div>
 
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- TAB 2: CATÁLOGO DE OBSERVATORIOS & FUENTES -->
-    <!-- ========================================== -->
-    <section id="tab-catalog" class="tab-content hidden space-y-6">
-      <div class="bg-card border border-slate-800 rounded-xl p-6 space-y-6">
-        <div>
-          <h2 class="text-lg font-bold text-white flex items-center gap-2">
-            <i class="fa-solid fa-satellite text-cyan-400"></i>
-            <span>Catálogo de Radiofuentes & Red de Radiotelescopios</span>
-          </h2>
-          <p class="text-xs text-slate-400 mt-1">
-            Fuentes de calibración estándar (calibrators) y estaciones observacionales mundiales para el barrido por rotación terrestre.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          
-          <!-- Radio Sources Table -->
-          <div class="space-y-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-1">
-              Radiofuentes Astrofísicas Calibradoras
-            </h3>
-            <div class="space-y-2">
-              <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-cyan-400 text-xs">Cygnus A (Cyg A)</span>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 font-mono">1600 Jy @ 1.4 GHz</span>
-                </div>
-                <div class="text-[11px] font-mono text-slate-400">RA: 19h 59m 28s (299.87°) | Dec: +40° 44' 02" (+40.73°)</div>
-                <p class="text-[11px] text-slate-400">Radiogalaxia gigante arquetípica de tipo Fanaroff-Riley II con emisión de sincrotrón en jets.</p>
-              </div>
-
-              <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-amber-400 text-xs">Cassiopeia A (Cas A)</span>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 font-mono">2700 Jy @ 1.4 GHz</span>
-                </div>
-                <div class="text-[11px] font-mono text-slate-400">RA: 23h 23m 24s (350.85°) | Dec: +58° 48' 54" (+58.82°)</div>
-                <p class="text-[11px] text-slate-400">Remanente de supernova más brillante del hemisferio norte, con tasa de declinación secular medida.</p>
-              </div>
-
-              <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-emerald-400 text-xs">Taurus A (Tau A / Cangrejo)</span>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 font-mono">900 Jy @ 1.4 GHz</span>
-                </div>
-                <div class="text-[11px] font-mono text-slate-400">RA: 05h 34m 32s (83.63°) | Dec: +22° 00' 52" (+22.01°)</div>
-                <p class="text-[11px] text-slate-400">Plerión de la supernova de 1054 con alto grado de polarización lineal y emisión no térmica continua.</p>
-              </div>
-
-              <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-rose-400 text-xs">Virgo A (Vir A / M87)</span>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 font-mono">210 Jy @ 1.4 GHz</span>
-                </div>
-                <div class="text-[11px] font-mono text-slate-400">RA: 12h 30m 49s (187.71°) | Dec: +12° 23' 28" (+12.39°)</div>
-                <p class="text-[11px] text-slate-400">Galaxia elíptica dominante de Virgo con agujero negro supermasivo central de $6.5 \times 10^9\,M_\odot$.</p>
+            <div class="tool-group">
+              <h4>3. Abrir serie externa (CSV / TXT)</h4>
+              <div id="drift-drop-zone" class="drop-box">
+                Arrastrá un archivo tabular de 2 columnas (tiempo en s o ISO-8601 UTC, señal) o elegilo desde disco:
+                <input type="file" id="drift-file-input" accept=".csv,.txt,.tsv,.dat" aria-label="Cargar archivo CSV o TXT de drift scan">
               </div>
             </div>
-          </div>
+          </fieldset>
 
-          <!-- Observatories Table -->
-          <div class="space-y-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-1">
-              Estaciones Radioastronómicas
-            </h3>
-            <div class="space-y-2">
-              <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-sky-400 text-xs">Instituto Argentino de Radioastronomía (IAR)</span>
-                  <span class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-mono">D = 30 m</span>
-                </div>
-                <div class="text-[11px] font-mono text-slate-400">Berazategui, Buenos Aires, Argentina | Lat: -34.865° | Lon: -58.140°</div>
-                <p class="text-[11px] text-slate-400">Dos antenas parabólicas de 30 metros para cartografiado de H I de 21 cm y búsqueda de púlsares (PuMA).</p>
-              </div>
-
-              <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-sky-400 text-xs">Very Large Array (VLA)</span>
-                  <span class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-mono">27 antenas de 25 m</span>
-                </div>
-                <div class="text-[11px] font-mono text-slate-400">Socorro, New Mexico, USA | Lat: +34.078° | Lon: -107.618°</div>
-                <p class="text-[11px] text-slate-400">Interferómetro en configuración en Y en las llanuras de San Agustín a 2124 metros de altitud.</p>
-              </div>
-
-              <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 space-y-1">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-sky-400 text-xs">Parkes Observatory ("The Dish")</span>
-                  <span class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-mono">D = 64 m</span>
-                </div>
-                <div class="text-[11px] font-mono text-slate-400">New South Wales, Australia | Lat: -32.998° | Lon: +148.263°</div>
-                <p class="text-[11px] text-slate-400">Histórico radiotelescopio pionero en el descubrimiento de más de la mitad de los púlsares conocidos y FRBs.</p>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- TAB 3: CONSOLA CLI INTERACTIVA -->
-    <!-- ========================================== -->
-    <section id="tab-cli" class="tab-content hidden space-y-6">
-      <div class="bg-card border border-slate-800 rounded-xl p-6 space-y-4">
-        <div class="flex justify-between items-center border-b border-slate-800 pb-2">
           <div>
-            <h2 class="text-sm font-bold text-white flex items-center gap-2">
-              <i class="fa-solid fa-terminal text-emerald-400"></i>
-              <span>Consola CLI de DriftScan</span>
-            </h2>
-            <p class="text-xs text-slate-400">Emulador de comandos terminales del paquete Python <code class="text-cyan-400">driftscan</code>.</p>
-          </div>
-          <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 font-mono">CLI Ready</span>
-        </div>
-
-        <!-- Terminal Output -->
-        <div id="cli-terminal-output" class="bg-slate-950 border border-slate-800 rounded-lg p-4 font-mono text-xs text-slate-300 h-96 overflow-y-auto space-y-1.5 shadow-inner leading-relaxed">
-          <!-- Populated by JS -->
-        </div>
-
-        <!-- Terminal Input -->
-        <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2">
-          <span class="text-emerald-400 font-mono font-bold">$</span>
-          <input type="text" id="cli-terminal-input" placeholder="Escribí un comando (ej: driftscan plan, demo, help)..." 
-                 class="flex-1 bg-transparent text-xs font-mono text-slate-100 focus:outline-none placeholder-slate-500">
-        </div>
-
-        <!-- Cheatsheet -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px] text-slate-400 pt-2">
-          <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800">
-            <span class="text-cyan-300 font-mono font-semibold">driftscan plan</span>
-            <p class="text-[10px] mt-0.5">Calcula hora sidérea y culminación de tránsito.</p>
-          </div>
-          <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800">
-            <span class="text-cyan-300 font-mono font-semibold">driftscan sim cyg_a</span>
-            <p class="text-[10px] mt-0.5">Genera serie temporal sintética con ruido térmico.</p>
-          </div>
-          <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800">
-            <span class="text-cyan-300 font-mono font-semibold">demo</span>
-            <p class="text-[10px] mt-0.5">Ejecuta la secuencia de calibración completa.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- TAB 4: TRATADO TEÓRICO DE DRIFT-SCANNING -->
-    <!-- ========================================== -->
-    <section id="tab-treatise" class="tab-content hidden space-y-6">
-      <article class="bg-card border border-slate-800 rounded-xl p-8 space-y-8 text-slate-300 leading-relaxed text-sm">
-        
-        <header class="border-b border-slate-800 pb-6">
-          <div class="flex items-center gap-2 text-xs font-mono text-cyan-400 mb-2">
-            <span>METROLOGÍA RADIOASTRONÓMICA</span>
-            <span>•</span>
-            <span>FUNDAMENTOS OBSERVACIONALES</span>
-          </div>
-          <h2 class="text-2xl font-bold text-white">
-            Tratado de Observación en Tránsito (Drift-Scanning) y Calibración de Antenas
-          </h2>
-          <p class="text-xs text-slate-400 mt-2">
-            Autor: <span class="text-slate-200 font-medium">Lorenzo Heyden</span> | Banco de herramientas DriftScan v2.0.0
-          </p>
-        </header>
-
-        <!-- Section 1 -->
-        <section class="space-y-3">
-          <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 text-cyan-400 flex items-center justify-center text-xs">1</span>
-            El Principio Fundamental del Drift Scan
-          </h3>
-          <p>
-            En la técnica de <em>Drift Scan</em> (observación en tránsito), el radiotelescopio permanece mecánicamente inmóvil apuntando a un acimut y elevación fijos —típicamente el meridiano local celeste ($Az = 0^\circ$ Norte o $180^\circ$ Sur)— mientras que la rotación de la Tierra desplaza la bóveda celeste a través del haz del instrumento a una velocidad angular constante:
-          </p>
-          <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-cyan-300">
-            $$\omega_\oplus = \frac{360^\circ}{86164.0905\text{ s}} \approx 15.04107''\text{ por segundo de tiempo solar medio}$$
-          </div>
-          <p class="text-xs">
-            Esta técnica elimina errores mecánicos de guiado y seguimiento continuo en motores, deformaciones gravitacionales variables por movimiento del plato, y oscilaciones térmicas del lóbulo, convirtiéndose en el método predilecto para cartografiados sistemáticos del cielo y calibración absoluta de apuntamiento.
-          </p>
-        </section>
-
-        <!-- Section 2 -->
-        <section class="space-y-3">
-          <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 text-cyan-400 flex items-center justify-center text-xs">2</span>
-            Geometría de Tránsito de Meridiano & Tiempo Sidéreo
-          </h3>
-          <p>
-            El meridiano del lugar es el gran círculo de la esfera celeste que pasa por el cenit y los polos celestes norte y sur. Cuando una radiofuente con ascensión recta $\alpha$ y declinación $\delta$ cruza el meridiano:
-          </p>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3 text-xs">
-            <div class="p-4 bg-slate-900 rounded-lg border border-slate-800 space-y-2">
-              <span class="font-bold text-amber-400">Condición de Tránsito (HA = 0):</span>
-              <p>El ángulo horario ($HA = \text{LMST} - \alpha$) se anula exactamente:</p>
-              <div class="text-center font-mono text-white py-1">
-                $$\text{LMST}_{\text{tránsito}} = \alpha_{\text{fuente}}$$
-              </div>
-              <p class="text-[11px] text-slate-400">El Tiempo Sidéreo Local coincide con la Ascensión Recta aparente.</p>
-            </div>
-            <div class="p-4 bg-slate-900 rounded-lg border border-slate-800 space-y-2">
-              <span class="font-bold text-sky-400">Elevación de Culminación:</span>
-              <p>La altura sobre el horizonte en el cruce está dada por:</p>
-              <div class="text-center font-mono text-white py-1">
-                $$\text{Alt}_{\text{culm}} = 90^\circ - |\phi_{\text{lat}} - \delta_{\text{fuente}}|$$
-              </div>
-              <p class="text-[11px] text-slate-400">Determina el ángulo cenital y la masa de aire atenuadora.</p>
+            <h3 style="margin-top:0;">Mediciones de la observación</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Parámetro</th>
+                    <th class="num">Valor medido</th>
+                  </tr>
+                </thead>
+                <tbody id="measurements-table-body">
+                  <!-- Poblado por JS -->
+                </tbody>
+              </table>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <!-- Section 3 -->
-        <section class="space-y-3">
-          <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 text-cyan-400 flex items-center justify-center text-xs">3</span>
-            Temperatura de Antena y Ecuación del Radiómetro
-          </h3>
-          <p>
-            La potencia de ruido entregada por la antena al receptor en una banda de paso $\Delta\nu$ se cuantifica mediante la <strong>Temperatura de Antena</strong> ($T_A$), en virtud de la aproximación de Rayleigh-Jeans de la ley de Planck ($h\nu \ll k_B T$):
-          </p>
-          <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-emerald-300">
-            $$P = k_B \cdot T_A \cdot \Delta\nu$$
-          </div>
-          <p class="text-xs">
-            La señal observada durante el barrido es la convolución del brillo de la fuente con el diagrama de potencia normalizado de la antena más la temperatura de sistema ($T_{\text{sys}}$) del receptor:
-          </p>
-          <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-slate-100 text-xs">
-            $$T_A(t) = T_{\text{sys}} + T_{\text{src}} \cdot P_n(\theta(t))$$
-          </div>
-          <p class="text-xs">
-            La fluctuación mínima detectable de temperatura (sensibilidad radiométrica o ecuación de Dicke) para un tiempo de integración $\tau$ y ancho de banda $\Delta\nu$ es:
-          </p>
-          <div class="p-2 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-cyan-300 text-xs">
-            $$\Delta T_{\text{min}} = \frac{T_{\text{sys}}}{\sqrt{\Delta\nu \cdot \tau}}$$
-          </div>
-        </section>
+      <!-- ============================================================ -->
+      <!-- 2. CATÁLOGO DE RADIOFUENTES Y ESTACIONES                     -->
+      <!-- ============================================================ -->
+      <section id="catalogo" class="doc-section">
+        <h2>2. Catálogo de radiofuentes y observatorios</h2>
+        <p class="section-lead">
+          Calibradores de flujo y estaciones de referencia incluidos en la herramienta. Cada fila puede cargarse directamente en el trazador superior.
+        </p>
 
-        <!-- Section 4 -->
-        <section class="space-y-3">
-          <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 text-cyan-400 flex items-center justify-center text-xs">4</span>
-            Patrones de Haz: Gaussiano vs. Disco de Airy
-          </h3>
-          <p>
-            Para una antena parabólica de apertura circular con diámetro $D$ iluminada a una longitud de onda $\lambda$, el patrón difractivo de Fraunhofer teórico corresponde a un disco de Airy:
-          </p>
-          <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-purple-300">
-            $$P_n(\theta) = \left[ \frac{2 J_1(u)}{u} \right]^2, \quad \text{con } u = \frac{\pi D \sin\theta}{\lambda} \approx 3.238 \cdot \frac{\theta}{\text{HPBW}}$$
+        <h3>Radiofuentes calibradoras (época J2000.0)</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Fuente</th>
+                <th>Tipo</th>
+                <th class="num">Ascensión recta (α)</th>
+                <th class="num">Declinación (δ)</th>
+                <th class="num">Flujo 1.4 GHz</th>
+                <th class="action-col">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-targets-body"></tbody>
+          </table>
+        </div>
+
+        <h3>Estaciones radioastronómicas</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Observatorio</th>
+                <th class="num">Latitud</th>
+                <th class="num">Longitud</th>
+                <th class="num">Altitud</th>
+                <th class="num">Diámetro</th>
+                <th class="action-col">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-sites-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- 3. FUNDAMENTOS FÍSICOS Y CONVENCIONES                        -->
+      <!-- ============================================================ -->
+      <section id="metodo" class="doc-section">
+        <h2>3. Fundamentos y convenciones</h2>
+        <p class="section-lead">
+          En un drift scan, la antena queda estacionada en una dirección fija y la rotación terrestre traslada el cielo sobre el haz. Convertir tiempo a ángulo exige conocer la geometría real y la declinación observada.
+        </p>
+
+        <div class="method-columns">
+          <div>
+            <h3>Rotación sidérea y velocidad en el cielo</h3>
+            <p>
+              Un día sidéreo medio dura 86164.0905 s de tiempo solar medio, lo que define una velocidad angular de rotación terrestre de:
+            </p>
+            <div class="formula">
+              <i>ω</i><sub>⊕</sub> =
+              <span class="frac"><span class="num-part">360°</span><span class="den-part">86164.0905 s</span></span>
+              ≈ 15.04107° / h ≈ 15.04107″ / s
+            </div>
+            <p>
+              Para una fuente a declinación <i>δ</i> que cruza el meridiano, el desplazamiento angular real sobre la esfera celeste no es 15°/hora, sino que se acorta por el paralelo de declinación:
+            </p>
+            <div class="formula">
+              <i>ω</i><sub>sky</sub>(<i>δ</i>) = <i>ω</i><sub>⊕</sub> · cos(<i>δ</i>)
+              &nbsp;&nbsp;⇒&nbsp;&nbsp;
+              Δ<i>t</i><sub>HPBW</sub> =
+              <span class="frac"><span class="num-part">HPBW</span><span class="den-part"><i>ω</i><sub>⊕</sub> · cos(<i>δ</i>)</span></span>
+            </div>
+            <p>
+              En geometrías fuera del meridiano (Alt/Az arbitrario fijo) la relación tiempo–ángulo deja de ser una constante simple y debe evaluarse calculando la separación geodésica <i>θ</i>(<i>t</i>) instante a instante.
+            </p>
+
+            <h3>Tránsito de meridiano</h3>
+            <p>
+              En un instrumento alineado con el meridiano local (Az = 0° Norte o Az = 180° Sur), la fuente alcanza su culminación superior cuando el ángulo horario se anula:
+            </p>
+            <div class="formula">
+              HA = LST − <i>α</i> = 0 &nbsp;⇒&nbsp; LST<sub>tránsito</sub> = <i>α</i><br>
+              Alt<sub>culm</sub> = 90° − |<i>φ</i> − <i>δ</i>|
+            </div>
+            <p>
+              Si Alt<sub>culm</sub> ≤ 0°, la fuente nunca aparece sobre el horizonte desde la latitud <i>φ</i> del sitio.
+            </p>
           </div>
-          <p class="text-xs">
-            En la práctica, la mayoría de los haces primarios se aproximan con notable precisión mediante una campana gaussiana bidimensional, donde el ancho a mitad de potencia ($\text{HPBW} = \text{FWHM}$) se relaciona con la dispersión $\sigma$ según:
-          </p>
-          <div class="p-2 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-amber-300 text-xs">
-            $$\text{HPBW} = 2 \sqrt{2 \ln 2} \cdot \sigma \approx 2.35482 \cdot \sigma \approx 1.22 \frac{\lambda}{D}$$
+
+          <div>
+            <h3>Temperatura de antena y ruido radiométrico</h3>
+            <p>
+              En régimen de Rayleigh-Jeans (<i>hν</i> ≪ <i>k<sub>B</sub>T</i>), la potencia recibida en un ancho de banda Δ<i>ν</i> es proporcional a la temperatura de antena <i>T<sub>A</sub></i>:
+            </p>
+            <div class="formula">
+              <i>T<sub>A</sub></i>(<i>t</i>) = <i>T</i><sub>sys</sub> + Δ<i>T</i><sub>deriva</sub>(<i>t</i>) + <i>T</i><sub>src</sub> · <i>P<sub>n</sub></i>(<i>θ</i>(<i>t</i>))
+            </div>
+            <p>
+              La sensibilidad radiométrica para un tiempo de integración <i>τ</i> queda acotada por la ecuación del radiómetro:
+            </p>
+            <div class="formula">
+              Δ<i>T</i><sub>mín</sub> =
+              <span class="frac"><span class="num-part"><i>T</i><sub>sys</sub></span><span class="den-part">√(Δ<i>ν</i> · <i>τ</i>)</span></span>
+            </div>
+
+            <h3>Patrones de haz y residuos de apuntamiento</h3>
+            <p>
+              El modelo gaussiano usa <i>σ</i> = FWHM / (2√(2 ln 2)) ≈ FWHM / 2.35482. Para una apertura circular iluminada uniformemente, el patrón de Fraunhofer sigue el disco de Airy:
+            </p>
+            <div class="formula">
+              <i>P<sub>n</sub></i>(<i>θ</i>) = [ 2 <i>J</i><sub>1</sub>(<i>u</i>) / <i>u</i> ]<sup>2</sup>, &nbsp; <i>u</i> ≈ 3.2327 · (<i>θ</i> / FWHM)
+            </div>
+            <p>
+              La diferencia entre el centro ajustado <i>t</i><sub>obs</sub> y la efeméride esperada <i>t</i><sub>teór</sub> cuantifica el error de apuntamiento: Δ<i>t</i> = <i>t</i><sub>obs</sub> − <i>t</i><sub>teór</sub> y Δ<i>θ</i> = Δ<i>t</i> · <i>ω</i><sub>⊕</sub> · cos(<i>δ</i>).
+            </p>
+            <p>
+              <strong>Nota sobre precisión de efemérides:</strong> esta página calcula GMST/LMST medio (formulación IAU 1982) sobre posiciones J2000 para exploración rápida en navegador. Para reducción astronómica rigurosa (tiempo sidéreo aparente GAST/LAST, precesión/nutación <code>TETE</code>, efemérides solares y geometrías <code>FixedAltAz</code> / <code>FixedEquatorial</code> con soporte offline IERS), utilizá el paquete Python <code>driftscan</code> basado en Astropy.
+            </p>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <!-- Section 5 -->
-        <section class="space-y-3">
-          <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 text-cyan-400 flex items-center justify-center text-xs">5</span>
-            Metrología de Apuntamiento (Pointing Residuals)
-          </h3>
-          <p>
-            Al ajustar un perfil gaussiano a la curva de tránsito registrada, se recupera el instante observado del tránsito $t_{\text{obs}}$. La comparación con la efeméride calculada teóricamente $t_{\text{teor}}$ arroja el residuo de apuntamiento:
-          </p>
-          <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-slate-100">
-            $$\Delta t = t_{\text{obs}} - t_{\text{teor}}, \quad \Delta\theta = \Delta t \cdot 15.04107'' \cdot \cos(\delta)$$
-          </div>
-          <p class="text-xs">
-            Cualquier desviación persistente $\Delta\theta \neq 0$ revela descalibraciones en los encoders del plato, errores de inclinación del eje horario o desalineaciones en la montura instrumental.
-          </p>
-        </section>
+      <!-- ============================================================ -->
+      <!-- 4. PAQUETE PYTHON Y LÍNEA DE COMANDOS                        -->
+      <!-- ============================================================ -->
+      <section id="cli" class="doc-section">
+        <h2>4. Paquete Python y línea de comandos</h2>
+        <p class="section-lead">
+          El núcleo completo de <code>driftscan</code> corre localmente en Python (≥ 3.10) sobre Astropy, NumPy y SciPy, con soporte offline para tablas IERS cacheadas, CLI en Typer y GUI de escritorio opcional en PySide6 + pyqtgraph.
+        </p>
 
-      </article>
-    </section>
+        <h3>Instalación local</h3>
+        <pre><code>git clone https://github.com/lorenhey/driftscan.git
+cd driftscan
+uv sync --extra dev          # o: pip install -e ".[dev]"
+uv sync --extra gui          # opcional: interfaz de escritorio Qt</code></pre>
 
-  </main>
+        <h3>Comandos disponibles en la CLI</h3>
+        <pre><code># Planificar próximo tránsito en meridiano para Cas A
+driftscan plan "Cas A" --lat 34.07 --lon -107.61 --alt 65.27
 
-  <!-- Footer -->
-  <footer class="border-t border-slate-800/80 bg-slate-950 py-6 mt-12 text-xs text-slate-500">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap justify-between items-center gap-4">
-      <div>
-        <p class="font-medium text-slate-400">DriftScan v2.0.0 — Radio Astronomy Transit Simulator</p>
-        <p class="text-[11px] text-slate-500">Desarrollado con rigor metrológico por Lorenzo Heyden (@lorenhey).</p>
-      </div>
-      <div class="flex items-center gap-4 text-[11px]">
-        <a href="https://github.com/lorenhey/driftscan" class="text-slate-400 hover:text-cyan-400 transition">Repositorio</a>
-        <span>•</span>
-        <a href="https://github.com/lorenhey/driftscan/blob/master/LICENSE" class="text-slate-400 hover:text-cyan-400 transition">Licencia MIT</a>
-        <span>•</span>
-        <span class="text-slate-500">Zero-Backend Client-Side Web Application</span>
-      </div>
-    </div>
+# Generar un drift scan sintético y recuperar amplitud, centro y FWHM
+driftscan demo
+
+# Abrir la interfaz de escritorio PySide6 / pyqtgraph
+driftscan gui</code></pre>
+
+        <h3>Uso como biblioteca Python</h3>
+        <pre><code>from astropy.coordinates import EarthLocation
+from astropy.time import Time
+import astropy.units as u
+from driftscan.core import MeridianTransit, TransitPlanner, default_catalog
+
+site = EarthLocation(lat=-34.865 * u.deg, lon=-58.140 * u.deg)
+geom = MeridianTransit(alt=14.40, az=0.0)
+planner = TransitPlanner(site, geom)
+
+target = default_catalog.get("Cyg A")
+res = planner.closest_approach(target, (Time("2026-09-14T00:00:00"), Time("2026-09-15T00:00:00")))
+print(res["time_utc"].isot, res["min_separation_deg"])</code></pre>
+      </section>
+
+    </main>
+  </div>
+
+  <footer id="licencia" class="site-footer">
+    <p>
+      <strong>Dominio público — CC0 1.0 Universal:</strong> toda la obra original de este repositorio (código Python y JavaScript, estilos, documentación y vistas web) se dedica al dominio público bajo
+      <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal</a>
+      (ver texto legal íntegro en <a href="https://github.com/lorenhey/driftscan/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>).
+    </p>
+    <p>
+      Las dependencias externas instaladas por gestor de paquetes (Astropy, NumPy, SciPy, Typer, Rich, PySide6, pyqtgraph, pytest) conservan sus respectivas licencias originales.
+      Repositorio: <a href="https://github.com/lorenhey/driftscan" target="_blank" rel="noopener noreferrer">github.com/lorenhey/driftscan</a> (@lorenhey).
+    </p>
   </footer>
 
-  <!-- Scripts in dependency order -->
   <script src="js/drift-engine.js"></script>
   <script src="js/drift-catalog.js"></script>
   <script src="js/drift-plotter.js"></script>
-  <script src="js/drift-cli.js"></script>
   <script src="js/drift-app.js"></script>
-
-  <!-- Auto-render KaTeX -->
-  <script>
-    document.addEventListener("DOMContentLoaded", function() {
-      if (typeof renderMathInElement === 'function') {
-        renderMathInElement(document.body, {
-          delimiters: [
-            {left: '$$', right: '$$', display: true},
-            {left: '$', right: '$', display: false}
-          ],
-          throwOnError: false
-        });
-      }
-    });
-  </script>
 </body>
 </html>
